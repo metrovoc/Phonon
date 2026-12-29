@@ -708,6 +708,14 @@ public class SpeakerScreen extends GuiPort.PanelScreen {
             case UNKNOWN, UNSUPPORTED -> {
                 addLines(rows, label("gui.phonon.search.outdated").getString(), SteelStyle.TEXT_DIM);
                 if (GuiPort.isOperator()) {
+                    // A remote server may use either store file. It decides whether to update or show steps.
+                    if (GuiPort.remoteServer()) {
+                        rows.add(new RowList.Row(label("gui.phonon.search.server_update").getString()).button(() -> {
+                            startSearch(query, true);
+                            GuiPort.openChat();
+                        }));
+                        break;
+                    }
                     //? if !curseforge {
                     rows.add(new RowList.Row(label("gui.phonon.search.update_retry").getString()).button(() -> startSearch(query, true)));
                     //?} else

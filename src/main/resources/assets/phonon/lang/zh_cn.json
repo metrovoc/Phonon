@@ -186,6 +186,7 @@
   "gui.phonon.speaker.volume_here": "仅调整当前设备的音量",
   "gui.phonon.search.try_again": "重试",
   "gui.phonon.search.try_source": "在 %s 中搜索",
+  "gui.phonon.search.server_update": "更新 yt-dlp 或查看步骤",
   "gui.phonon.search.update_retry": "更新 yt-dlp 并重试",
   "gui.phonon.search.updating": "正在更新 yt-dlp",
   "gui.phonon.search.outdated": "yt-dlp 可能不是最新版本。",

@@ -186,6 +186,7 @@
   "gui.phonon.speaker.volume_here": "Only this one gets louder or quieter",
   "gui.phonon.search.try_again": "Try again",
   "gui.phonon.search.try_source": "Search %s instead",
+  "gui.phonon.search.server_update": "Update yt-dlp or show steps",
   "gui.phonon.search.update_retry": "Update yt-dlp and try again",
   "gui.phonon.search.updating": "Updating yt-dlp...",
   "gui.phonon.search.outdated": "yt-dlp may be out of date.",

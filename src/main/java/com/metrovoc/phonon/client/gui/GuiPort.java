@@ -47,6 +47,10 @@ final class GuiPort {
     //? if <1.21.9
     /*private static final long DOUBLE_CLICK_MS = 250;*/
 
+    static boolean remoteServer() {
+        return Minecraft.getInstance().getSingleplayerServer() == null;
+    }
+
     static boolean isOperator() {
         var player = Minecraft.getInstance().player;
         //? if >=1.21.11 {

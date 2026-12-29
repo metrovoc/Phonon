@@ -127,8 +127,8 @@ All commands need operator permission.
 | `/phonon config <setting> <value>` | Change a server setting and save it |
 | `/phonon config <setting> reset` | Put a server setting back to its default |
 | `/phonon tools` | Show audio tool versions, and which sites last worked or were blocked |
-| `/phonon tools install` | Install yt-dlp, FFmpeg and Deno into the game folder |
-| `/phonon tools update` | Update Phonon's yt-dlp, installing it first if it's only on the system |
+| `/phonon tools install` | Install the tools or show manual setup steps on CurseForge |
+| `/phonon tools update` | Update yt-dlp or show manual update steps on CurseForge |
 | `/phonon tools help` | What to do when a site blocks the server |
 
 ## Server settings

@@ -2,8 +2,8 @@
 
 ## 0.4.1-beta.1
 
-For every Minecraft release from 1.21.1 to 26.3, on NeoForge and Fabric. This brings Phonon back to CurseForge, which
-doesn't allow mods to download programs.
+For every Minecraft release from 1.21.1 to 26.3, on NeoForge and Fabric. The CurseForge build now guides you through
+installing Phonon's audio tools manually.
 
 ### Changes
 
@@ -20,6 +20,26 @@ doesn't allow mods to download programs.
   restart the launcher.
 - FFmpeg builds that can't write Vorbis, such as Homebrew's plain `ffmpeg`, count as missing. Adding a song used to fail
   without saying why.
+
+### Test evidence
+
+- [CI at 802d41b](https://github.com/metrovoc/Phonon/actions/runs/52627650067) built and tested both files for
+  all 23 targets. Inspection of the 46 jars confirmed that only the standard builds contain the installer and
+  download manifest. The GitHub release includes SHA-256 checksums for the standard builds.
+- On December 29, 2026 on Apple silicon macOS, the 26.3 checklist passed on Fabric Loader 0.20.1 with Fabric API
+  0.166.0 and NeoForge 26.3.0.102 (Java 25). It covered playback, resource reload, cache eviction, server restart
+  and synchronization between two clients. After seeking, the standard builds measured 22 ms apart on Fabric and
+  36 ms on NeoForge.
+- On Fabric 26.3, tested automatic installation and updates in the standard build and, in the CurseForge build,
+  detection of manually installed tools and automatic retry of a pending song. Setup commands were tested on
+  Windows, macOS and Linux.
+- For older targets, combined selected client and production server boots on Java 21 and 25 with earlier port
+  checks for unchanged behavior. Exact loader and API versions are in
+  [the version table](https://github.com/metrovoc/Phonon/blob/v0.4.1-beta.1/stonecutter.properties.toml).
+
+### Known issues
+
+The Fabric packet size and speaker lighting limitations described for 0.4.0 still apply.
 
 ## 0.4.0
 

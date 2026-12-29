@@ -1,5 +1,0 @@
-# Release commits, pinned
-FFMPEG=74e4393595cf2b5857f0da925c4e0dd74ea306e5 # n9.1
-OGG=be05b13e98b048f0b5a0f5fa8ce514d56db5f822    # v1.3.6
-VORBIS=0657aee69dec8508a0011f47f3b69d7538e9d262 # v1.3.7
-ZLIB=da607da739fa6047df13e66a2af6b8bec7c2a498   # v1.3.2

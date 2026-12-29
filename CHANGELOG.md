@@ -7,11 +7,12 @@ doesn't allow mods to download programs.
 
 ### Changes
 
-- The CurseForge file no longer installs or updates yt-dlp, FFmpeg and Deno. When they are missing, it shows the command
-  for your system with a click to copy it, finds the tools once they are installed, and adds the song you asked for, with
-  no restart. The Modrinth and GitHub files keep the one-click install.
+- The CurseForge file, now ending in `-manual-tools`, no longer installs or updates yt-dlp, FFmpeg and Deno. When they
+  are missing, it shows the command for your system with a click to copy it, finds the tools once they are installed,
+  and adds the song you asked for, with no restart. The Modrinth and GitHub files keep the one-click install.
 - When the tools are missing, the speaker screen has a button that opens the setup in chat.
 - Where Phonon can't install the tools, it now shows how to instead of only saying so.
+- The Chinese text is rewritten for clarity and consistent terms.
 
 ### Fixes
 

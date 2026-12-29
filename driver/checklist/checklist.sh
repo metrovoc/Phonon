@@ -19,7 +19,7 @@ for d in (t.get(l,{}).get(mc,{}), t.get(mc,{}), t):
 JV=$([ "${MC%%.*}" -ge 26 ] && echo 25 || echo 21)
 JAVA=${JAVA:-$(ls -d ~/.gradle/jdks/*-"$JV"-*/jdk*/Contents/Home/bin/java 2>/dev/null | head -1)}
 [ -n "$JAVA" ] || { JAVA=$(/usr/libexec/java_home -v "$JV" 2>/dev/null)/bin/java; [ -x "$JAVA" ] || JAVA=java; }
-JAR=${JAR:-$P/build/libs/phonon-$LOADER-$MC-$(prop mod.version)$([ "$STORE" = curseforge ] && echo -curseforge).jar}
+JAR=${JAR:-$P/build/libs/phonon-$LOADER-$MC-$(prop mod.version)$([ "$STORE" = curseforge ] && echo -manual-tools).jar}
 C=driver/checklist; RD=$P/run; O=$RD/checklist.txt
 L=$RD/driver/logs/latest.log; L2=$RD/driver2/logs/latest.log; A=$RD/checklist-audio; T=$RD/checklist-tmp
 PATH=$PATH:/usr/sbin

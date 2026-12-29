@@ -11,7 +11,7 @@ base.archivesName = "phonon-neoforge-$mc"
 
 // CurseForge's jar has no tool installer; see stonecutter.gradle.kts.
 val curseforge = providers.gradleProperty("store").orNull == "curseforge"
-if (curseforge) version = "$modVersion-curseforge"
+if (curseforge) version = "$modVersion-manual-tools"
 
 val requiredJava = if (sc.current.parsed >= "26.1") JavaVersion.VERSION_25 else JavaVersion.VERSION_21
 

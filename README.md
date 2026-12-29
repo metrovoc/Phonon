@@ -51,8 +51,9 @@ helps yt-dlp read YouTube. The first time they are needed, Phonon helps in chat,
 
 - **From Modrinth or GitHub**: an operator clicks to install them. Pinned builds with verified checksums go into
   `phonon/tools` in the game folder. Server owners can turn this off with `allowToolInstall`.
-- **From CurseForge**, which doesn't allow mods to download programs: Phonon shows the command for your system, with a
-  click to copy it. Once the tools are installed, Phonon finds them without a restart and adds the song you asked for.
+- **From CurseForge**, which doesn't allow mods to download programs: the file name ends in `-manual-tools`. Phonon
+  shows the command for your system, with a click to copy it. Once the tools are installed, Phonon finds them without a
+  restart and adds the song you asked for.
 
 To install them ahead of time, run the command for the computer that runs the world. On Windows, in PowerShell:
 

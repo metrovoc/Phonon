@@ -99,11 +99,11 @@ jobs:
           set -euo pipefail
           mkdir dist
           artifact="$(find "versions/${{ matrix.node }}/build/libs" -maxdepth 1 -type f -name '*.jar' \
-            ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-dev.jar' ! -name '*-curseforge.jar' -print -quit)"
+            ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-dev.jar' ! -name '*-manual-tools.jar' -print -quit)"
           test -n "${artifact}"
           cp "${artifact}" dist/
           mkdir dist-curseforge
-          cp versions/${{ matrix.node }}/build/libs/*-curseforge.jar dist-curseforge/
+          cp versions/${{ matrix.node }}/build/libs/*-manual-tools.jar dist-curseforge/
           (cd dist && sha256sum *.jar > "$(basename "${artifact}").sha256")
 
       - uses: actions/upload-artifact@v4

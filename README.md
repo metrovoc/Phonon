@@ -60,14 +60,14 @@ To install them ahead of time, run the command for the computer that runs the wo
 winget install --source winget --skip-dependencies yt-dlp.yt-dlp Gyan.FFmpeg.Essentials DenoLand.Deno
 ```
 
-On a Mac with [Homebrew](https://brew.sh), in Terminal (Homebrew's plain `ffmpeg` can't write the format Phonon uses):
+On a Mac with an Apple chip and [Homebrew](https://brew.sh), in Terminal (Homebrew's plain `ffmpeg` can't write the format Phonon uses):
 
 ```bash
 brew install yt-dlp ffmpeg-full deno
 ```
 
-On Linux, `/phonon tools install` shows the steps for your distribution in the CurseForge file. You can also put the
-programs in `phonon/tools` yourself.
+On an Intel Mac or Linux, `/phonon tools install` shows the steps in the CurseForge file. Homebrew has no ready-made
+programs for Intel Macs, and compiling them takes far too long. You can also put the programs in `phonon/tools` yourself.
 
 ### When a site blocks the server
 

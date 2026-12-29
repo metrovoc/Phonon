@@ -40,6 +40,8 @@
   "phonon.tools.guide.windows": "Open PowerShell, paste this and press Enter: %s",
   "phonon.tools.guide.homebrew": "First get Homebrew, which installs programs on a Mac: %s",
   "phonon.tools.guide.mac": "Open Terminal, paste this and press Enter: %s",
+  "phonon.tools.guide.mac.ffmpeg": "Download the FFmpeg and FFprobe ZIP files here, then open both: %s",
+  "phonon.tools.guide.mac.unzipped": "When both are unzipped in Downloads, paste this in Terminal: %s",
   "phonon.tools.guide.linux": "Paste this in a terminal: %s",
   "phonon.tools.guide.ffmpeg": "Get FFmpeg from your package manager, or here: %s",
   "phonon.tools.guide.ytdlp": "For yt-dlp, paste this in a terminal: %s",

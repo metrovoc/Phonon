@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ToolStepsTest {
     private static List<String> commands(Computer computer, List<String> missing, String packageManager) {
-        return ToolSteps.install(computer, missing, packageManager, false).stream().map(ToolSteps.Step::text).toList();
+        return ToolSteps.install(computer, missing, packageManager, computer == Computer.MAC).stream().map(ToolSteps.Step::text).toList();
     }
 
     @Test
@@ -32,6 +32,16 @@ class ToolStepsTest {
     }
 
     @Test
+    void intelMacsSkipHomebrew() {
+        for (String packageManager : List.of("", "brew")) {
+            List<String> commands = ToolSteps.install(Computer.MAC, AudioTools.TOOLS, packageManager, false).stream().map(ToolSteps.Step::text).toList();
+            assertEquals(4, commands.size());
+            assertTrue(commands.stream().noneMatch(command -> command.contains("brew")));
+        }
+        assertTrue(ToolSteps.update(Computer.MAC, "/usr/local/Cellar/yt-dlp/2026.12.12/bin/yt-dlp", "brew", false).contains("yt-dlp_macos "));
+    }
+
+    @Test
     void linuxCoversEachMissingToolOnce() {
         assertEquals(List.of("sudo pacman -S yt-dlp ffmpeg deno"), commands(Computer.LINUX, AudioTools.TOOLS, "pacman"));
         for (String packageManager : List.of("apt", "dnf", "")) {
@@ -45,7 +55,7 @@ class ToolStepsTest {
         assertEquals("winget upgrade --source winget --skip-dependencies yt-dlp.yt-dlp",
             ToolSteps.update(Computer.WINDOWS, "C:\\Users\\a\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_x\\yt-dlp.exe", "", false));
         assertEquals("& \"C:\\tools\\yt-dlp.exe\" -U", ToolSteps.update(Computer.WINDOWS, "C:\\tools\\yt-dlp.exe", "", false));
-        assertEquals("brew upgrade yt-dlp", ToolSteps.update(Computer.MAC, "/usr/local/Cellar/yt-dlp/2026.12.12/bin/yt-dlp", "brew", false));
+        assertEquals("brew upgrade yt-dlp", ToolSteps.update(Computer.MAC, "/opt/homebrew/Cellar/yt-dlp/2026.12.12/bin/yt-dlp", "brew", true));
         assertEquals("\"/home/a/.local/bin/yt-dlp\" -U", ToolSteps.update(Computer.LINUX, "/home/a/.local/bin/yt-dlp", "apt", false));
         assertTrue(ToolSteps.update(Computer.LINUX, "/usr/bin/yt-dlp", "apt", true).contains("yt-dlp_linux_aarch64 "));
     }

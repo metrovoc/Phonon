@@ -19,6 +19,8 @@ final class ToolSteps {
         }
     }
 
+    private static final String DENO = "curl -fsSL https://deno.land/install.sh | sh";
+
     private ToolSteps() {}
 
     static List<Step> install(Computer computer, List<String> missing, String packageManager, boolean arm) {
@@ -33,6 +35,21 @@ final class ToolSteps {
                     + (ytDlp ? " yt-dlp.yt-dlp" : "") + (ffmpeg ? " Gyan.FFmpeg.Essentials" : "") + (deno ? " DenoLand.Deno" : "")));
             }
             case MAC -> {
+                if (!arm) {
+                    // Homebrew has no ready-made programs for Intel Macs and compiling them takes far too long
+                    if (ffmpeg) {
+                        steps.add(Step.open("phonon.tools.guide.mac.ffmpeg", "https://evermeet.cx/ffmpeg/"));
+                        steps.add(Step.run("phonon.tools.guide.mac.unzipped", "mkdir -p ~/.local/bin && mv ~/Downloads/ffmpeg"
+                            + " ~/Downloads/ffprobe ~/.local/bin && xattr -c ~/.local/bin/ffmpeg ~/.local/bin/ffprobe"));
+                    }
+                    if (ytDlp) {
+                        steps.add(Step.run("phonon.tools.guide.ytdlp", ytDlp("yt-dlp_macos")));
+                    }
+                    if (deno) {
+                        steps.add(Step.run("phonon.tools.guide.deno", DENO));
+                    }
+                    return steps;
+                }
                 if (packageManager.isEmpty()) {
                     steps.add(Step.open("phonon.tools.guide.homebrew", "https://brew.sh"));
                 }
@@ -56,7 +73,7 @@ final class ToolSteps {
                     steps.add(Step.run("phonon.tools.guide.ytdlp", linuxYtDlp(arm)));
                 }
                 if (deno) {
-                    steps.add(Step.run("phonon.tools.guide.deno", "curl -fsSL https://deno.land/install.sh | sh"));
+                    steps.add(Step.run("phonon.tools.guide.deno", DENO));
                 }
             }
         }
@@ -68,8 +85,12 @@ final class ToolSteps {
     }
 
     private static String linuxYtDlp(boolean arm) {
-        return "mkdir -p ~/.local/bin && curl -fLo ~/.local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"
-            + (arm ? "_aarch64" : "") + " && chmod +x ~/.local/bin/yt-dlp";
+        return ytDlp(arm ? "yt-dlp_linux_aarch64" : "yt-dlp_linux");
+    }
+
+    private static String ytDlp(String file) {
+        return "mkdir -p ~/.local/bin && curl -fLo ~/.local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/"
+            + file + " && chmod +x ~/.local/bin/yt-dlp";
     }
 
     static String update(Computer computer, String ytDlp, String packageManager, boolean arm) {
@@ -78,7 +99,7 @@ final class ToolSteps {
             return "winget upgrade --source winget --skip-dependencies yt-dlp.yt-dlp";
         }
         if (path.contains("/cellar/") || path.contains("homebrew") || path.contains("linuxbrew")) {
-            return "brew upgrade yt-dlp";
+            return computer == Computer.MAC && !arm ? ytDlp("yt-dlp_macos") : "brew upgrade yt-dlp";
         }
         if (computer == Computer.LINUX && path.startsWith("/usr/bin/")) {
             return switch (packageManager) {

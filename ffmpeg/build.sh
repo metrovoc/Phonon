@@ -24,11 +24,11 @@ fetch zlib madler/zlib v1.3.2 da607da739fa6047df13e66a2af6b8bec7c2a498
 fetch ffmpeg FFmpeg/FFmpeg n8.0.4 254f19d922331abe208bd4f0b7df0fb0d493fd4a
 
 CMAKE="-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_PREFIX_PATH=$P -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
-CROSS=; LDEXTRA=
+CROSS=; LDEXTRA=; PROGRAM=ffmpeg
 case "$TARGET-$(uname -s)" in
   windows-*)
     CMAKE="$CMAKE -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres"
-    CROSS="--enable-cross-compile --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32"; LDEXTRA=-static ;;
+    CROSS="--enable-cross-compile --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32"; LDEXTRA=-static; PROGRAM=ffmpeg.exe ;;
   *-Darwin) export MACOSX_DEPLOYMENT_TARGET=11.0 ;;
   *) LDEXTRA=-static ;;
 esac
@@ -50,6 +50,6 @@ PKG_CONFIG_LIBDIR="$P/lib/pkgconfig" ./configure $CROSS --pkg-config=pkg-config 
   --enable-filter=aresample,aformat,anull,atrim,scale,crop,split,palettegen,paletteuse,format,null,trim \
   > configure.log || { tail -40 configure.log ffbuild/config.log; exit 1; }
 if grep "did not match anything" configure.log; then exit 1; fi
-make -j "$JOBS" ffmpeg > make.log 2>&1 || { tail -40 make.log; exit 1; }
-if [ "$TARGET" = windows ]; then cp ffmpeg.exe "$OUT"; else cp ffmpeg "$OUT"; fi
+make -j "$JOBS" "$PROGRAM" > make.log 2>&1 || { tail -40 make.log; exit 1; }
+cp "$PROGRAM" "$OUT"
 ls -l "$OUT"

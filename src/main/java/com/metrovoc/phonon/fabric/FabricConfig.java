@@ -47,9 +47,7 @@ public final class FabricConfig {
         boolean autoUpdateYtDlp = v.bool("tools", "autoUpdateYtDlp", false);
         //?}
         String downloadProxy = v.string("tools", "downloadProxy", "");
-        //? if !curseforge {
         String cookiesFile = v.string("tools", "cookiesFile", "");
-        //?}
         boolean ownerOnlySpeakers = v.bool("permissions", "ownerOnlySpeakers", false);
         boolean anyoneCanAddTracks = v.bool("permissions", "anyoneCanAddTracks", false);
         boolean anyoneCanControlStations = v.bool("permissions", "anyoneCanControlStations", false);
@@ -68,9 +66,7 @@ public final class FabricConfig {
         PhononServerConfig.setAutoUpdateYtDlp(() -> autoUpdateYtDlp);
         //?}
         PhononServerConfig.setDownloadProxy(() -> downloadProxy);
-        //? if !curseforge {
         PhononServerConfig.setCookiesFile(() -> cookiesFile);
-        //?}
         PhononServerConfig.setOwnerOnlySpeakers(() -> ownerOnlySpeakers);
         PhononServerConfig.setAnyoneCanAddTracks(() -> anyoneCanAddTracks);
         PhononServerConfig.setAnyoneCanControlStations(() -> anyoneCanControlStations);

@@ -37,9 +37,7 @@ public class NeoForgeServerConfig {
     public final ModConfigSpec.BooleanValue autoUpdateYtDlp;
     //?}
     public final ModConfigSpec.ConfigValue<String> downloadProxy;
-    //? if !curseforge {
     public final ModConfigSpec.ConfigValue<String> cookiesFile;
-    //?}
     public final ModConfigSpec.BooleanValue anyoneCanControlStations;
 
     // Permission settings
@@ -126,11 +124,9 @@ public class NeoForgeServerConfig {
             .comment("Send yt-dlp's traffic through this proxy, such as socks5://host:1080. Can help when a site blocks this server's address.")
             .define("downloadProxy", "");
 
-        //? if !curseforge {
         cookiesFile = builder
             .comment("A Netscape-format cookies file for yt-dlp, relative to the server folder. Keep it private. yt-dlp warns the account can be banned, so use a spare one.")
             .define("cookiesFile", "");
-        //?}
 
         builder.pop();
 
@@ -193,9 +189,7 @@ public class NeoForgeServerConfig {
         PhononServerConfig.setAutoUpdateYtDlp(INSTANCE.autoUpdateYtDlp::get);
         //?}
         PhononServerConfig.setDownloadProxy(INSTANCE.downloadProxy::get);
-        //? if !curseforge {
         PhononServerConfig.setCookiesFile(INSTANCE.cookiesFile::get);
-        //?}
         PhononServerConfig.setMuffleBehindWalls(INSTANCE.muffleBehindWalls::get);
         PhononServerConfig.setHearingDistance(INSTANCE.hearingDistance::get);
     }

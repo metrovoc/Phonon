@@ -99,9 +99,7 @@ public final class PhononServerConfig {
         Setting.toggle("tools", "autoUpdateYtDlp", false, PhononServerConfig::getAutoUpdateYtDlp),
         //?}
         Setting.text("tools", "downloadProxy", PhononServerConfig::getDownloadProxy),
-        //? if !curseforge {
         Setting.text("tools", "cookiesFile", PhononServerConfig::getCookiesFile),
-        //?}
         Setting.number("transfer", "chunkSize", DEFAULT_CHUNK_SIZE, 64 * 1024, 512 * 1024, PhononServerConfig::getChunkSize),
         Setting.number("transfer", "maxBytesPerTick", DEFAULT_MAX_BYTES_PER_TICK, 64 * 1024, 4 * 1024 * 1024, PhononServerConfig::getMaxBytesPerTick),
         Setting.number("transfer", "maxBytesPerPlayerPerTick", DEFAULT_MAX_BYTES_PER_PLAYER_PER_TICK, 64 * 1024, 2 * 1024 * 1024,

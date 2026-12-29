@@ -172,13 +172,11 @@ public final class AudioTools {
         if (!proxy.isEmpty()) {
             arguments.addAll(List.of("--proxy", proxy));
         }
-        //? if !curseforge {
         String cookies = PhononServerConfig.getCookiesFile().strip();
         if (!cookies.isEmpty()) {
             // Downloads run in a temporary folder, so a relative path has to be pinned to the server's
             arguments.addAll(List.of("--cookies", Path.of(cookies).toAbsolutePath().toString()));
         }
-        //?}
         return arguments;
     }
 

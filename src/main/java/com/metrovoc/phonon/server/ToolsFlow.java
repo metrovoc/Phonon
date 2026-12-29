@@ -9,8 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -99,10 +97,7 @@ public final class ToolsFlow {
 
     /** {@code /phonon tools help}: what a server owner can do about being blocked. */
     public static void help(CommandSourceStack source) {
-        List<String> keys = new ArrayList<>(List.of("intro", "proxy", "token", "update"));
-        //? if !curseforge
-        keys.add(2, "cookies");
-        for (String key : keys) {
+        for (String key : new String[] {"intro", "proxy", "cookies", "token", "update"}) {
             source.sendSystemMessage(Component.translatable("phonon.tools.help." + key).withStyle(ChatFormatting.GRAY));
         }
     }

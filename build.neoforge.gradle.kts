@@ -91,6 +91,8 @@ tasks {
     test { useJUnitPlatform() }
 
     processResources {
+        // Built by .github/workflows/ffmpeg.yml
+        from(rootProject.file("ffmpeg/builds")) { into("ffmpeg") }
         applyOverlays(rootProject.file("overlays")) { sc.current.parsed < it }
         val props = mapOf(
             "version" to modVersion,

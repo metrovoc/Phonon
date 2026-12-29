@@ -29,16 +29,16 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
-import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Finds yt-dlp, FFmpeg and Deno, and installs pinned copies into the game folder when an operator accepts.
- * Installed copies win over the system's, because they exist only if the system's were missing.
+ * Finds yt-dlp, FFmpeg and Deno. FFmpeg comes inside the jar and is unpacked into the game folder when first needed.
+ * Pinned copies of the others are installed there when an operator accepts, and win over the system's, because they
+ * exist only if the system's were missing.
  */
 public final class AudioTools {
-    public static final List<String> TOOLS = List.of("yt-dlp", "ffmpeg", "ffprobe", "deno");
+    public static final List<String> TOOLS = List.of("yt-dlp", "ffmpeg", "deno");
     private static final boolean WINDOWS =
         System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
 
@@ -47,11 +47,13 @@ public final class AudioTools {
     public record Status(String tool, Source source) {}
 
     private static Path toolsDir;
+    private static boolean unpackedFFmpeg;
 
     private AudioTools() {}
 
     public static void initialize(Path gameDir) {
         toolsDir = gameDir.toAbsolutePath().normalize().resolve("phonon").resolve("tools");
+        unpackedFFmpeg = false;
     }
 
     public static String command(String tool) {
@@ -62,8 +64,61 @@ public final class AudioTools {
         if (toolsDir == null) {
             return Optional.empty();
         }
+        if (tool.equals("ffmpeg")) {
+            unpackFFmpeg();
+        }
         Path path = toolsDir.resolve(fileName(tool));
         return Files.isRegularFile(path) ? Optional.of(path) : Optional.empty();
+    }
+
+    /** Puts the jar's FFmpeg in the tools folder, replacing any other version there. */
+    private static synchronized void unpackFFmpeg() {
+        if (unpackedFFmpeg) {
+            return;
+        }
+        unpackedFFmpeg = true;
+        Optional<String> platform = AudioToolManifest.platform(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
+        if (platform.isEmpty()) {
+            return;
+        }
+        Path target = toolsDir.resolve(fileName("ffmpeg"));
+        Path unpacked = toolsDir.resolve("ffmpeg.part");
+        try (InputStream input = AudioTools.class.getResourceAsStream("/ffmpeg/" + platform.get())) {
+            if (input == null) {
+                throw new IOException("The jar has no FFmpeg for " + platform.get());
+            }
+            Files.createDirectories(toolsDir);
+            Files.copy(input, unpacked, StandardCopyOption.REPLACE_EXISTING);
+            if (!Files.isRegularFile(target) || Files.mismatch(unpacked, target) >= 0) {
+                makeExecutable(unpacked);
+                moveInto(unpacked, target);
+                Phonon.LOGGER.info("Unpacked FFmpeg to {}", target);
+            }
+            // Earlier versions installed FFprobe too
+            Files.deleteIfExists(toolsDir.resolve(fileName("ffprobe")));
+        } catch (IOException e) {
+            Phonon.LOGGER.error("Could not unpack FFmpeg", e);
+        } finally {
+            try {
+                Files.deleteIfExists(unpacked);
+            } catch (IOException e) {
+                Phonon.LOGGER.debug("Could not delete {}", unpacked, e);
+            }
+        }
+    }
+
+    private static void makeExecutable(Path file) throws IOException {
+        if (!WINDOWS && !file.toFile().setExecutable(true)) {
+            throw new IOException("Could not make " + file + " executable");
+        }
+    }
+
+    private static void moveInto(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     public static List<Status> status() {
@@ -129,15 +184,8 @@ public final class AudioTools {
         try {
             fetch(client, asset, download);
             unpack(download, unpacked, asset);
-            if (!WINDOWS && !unpacked.toFile().setExecutable(true)) {
-                throw new IOException("Could not make " + asset.tool() + " executable");
-            }
-            Path target = toolsDir.resolve(fileName(asset.tool()));
-            try {
-                Files.move(unpacked, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(unpacked, target, StandardCopyOption.REPLACE_EXISTING);
-            }
+            makeExecutable(unpacked);
+            moveInto(unpacked, toolsDir.resolve(fileName(asset.tool())));
             Phonon.LOGGER.info("Installed {} from {}", asset.tool(), asset.url());
         } finally {
             Files.deleteIfExists(download);
@@ -170,11 +218,6 @@ public final class AudioTools {
     private static void unpack(Path download, Path destination, Asset asset) throws IOException {
         switch (asset.packaging()) {
             case RAW -> Files.copy(download, destination, StandardCopyOption.REPLACE_EXISTING);
-            case GZIP -> {
-                try (InputStream input = new GZIPInputStream(Files.newInputStream(download))) {
-                    Files.copy(input, destination, StandardCopyOption.REPLACE_EXISTING);
-                }
-            }
             case ZIP -> unzipTool(download, destination, fileName(asset.tool()));
         }
     }
@@ -246,7 +289,7 @@ public final class AudioTools {
 
     /** Blocking. What a tool reports as its version, or null if it can't be run. */
     public static String version(String tool) {
-        String flag = tool.equals("ffmpeg") || tool.equals("ffprobe") ? "-version" : "--version";
+        String flag = tool.equals("ffmpeg") ? "-version" : "--version";
         try {
             String output = run(10, command(tool), flag);
             return output == null || output.isBlank() ? null : shortVersion(tool, output.lines().findFirst().orElse(""));
@@ -260,7 +303,7 @@ public final class AudioTools {
     static String shortVersion(String tool, String line) {
         String[] words = line.strip().split("\\s+");
         return switch (tool) {
-            case "ffmpeg", "ffprobe" -> words.length > 2 ? words[2] : line.strip();
+            case "ffmpeg" -> words.length > 2 ? words[2] : line.strip();
             case "deno" -> words.length > 1 ? words[1] : line.strip();
             default -> words[0];
         };

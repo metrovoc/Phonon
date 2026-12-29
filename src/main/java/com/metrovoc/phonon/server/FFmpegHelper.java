@@ -1,6 +1,7 @@
 package com.metrovoc.phonon.server;
 
 import com.metrovoc.phonon.Phonon;
+import com.metrovoc.phonon.audio.OggPageScanner;
 import com.metrovoc.phonon.config.PhononServerConfig;
 
 import java.io.File;
@@ -12,17 +13,18 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 /**
- * FFmpeg/FFprobe wrapper for audio metadata extraction and conversion.
- * Also provides yt-dlp integration for downloading from various sources.
+ * Downloads audio with yt-dlp, and converts it to OGG Vorbis with FFmpeg.
  */
 public class FFmpegHelper {
     private static final String TITLE_FILE = "title.txt";
+    private static final String AUDIO_FILE = "audio.";
     private static final String PROGRESS_MARK = "phonon-progress ";
     private static final long PROGRESS_POLL_MS = 500;
 
@@ -61,12 +63,11 @@ public class FFmpegHelper {
                 return DownloadResult.failed(AudioFailure.TIMEOUT);
             }
 
-            Optional<Path> downloaded = findOgg(tempDir);
+            Optional<Path> downloaded = findAudio(tempDir);
             if (process.exitValue() == 0 && downloaded.isPresent()) {
                 Files.createDirectories(targetFile.getParent());
-                Files.move(downloaded.get(), targetFile, StandardCopyOption.REPLACE_EXISTING);
-                Phonon.LOGGER.info("yt-dlp successfully converted to: {}", targetFile);
-                return DownloadResult.ok(readTitle(tempDir));
+                AudioFailure failure = store(downloaded.get(), targetFile);
+                return failure == null ? DownloadResult.ok(readTitle(tempDir)) : DownloadResult.failed(failure);
             }
 
             String output = readLog(log);
@@ -124,10 +125,10 @@ public class FFmpegHelper {
     private static List<String> ytDlpArguments(String url, Path tempDir) {
         List<String> arguments = new ArrayList<>(List.of(
             AudioTools.command("yt-dlp"),
-            "-x",                           // Extract audio only
-            "--audio-format", "vorbis",     // Convert to OGG (Vorbis)
-            "--audio-quality", Integer.toString(10 - PhononServerConfig.getAudioQuality()),
-            "-o", "%(id)s.%(ext)s",         // Output filename template
+            "-f", "bestaudio/best",
+            "--fixup", "never",             // The conversion doesn't need it
+            "--downloader", "native",       // The bundled FFmpeg has no networking
+            "-o", AUDIO_FILE + "%(ext)s",
             "--no-playlist",                // Download single video only
             "--max-filesize", PhononServerConfig.getMaxAudioSizeMB() + "M",
             "--newline",
@@ -144,9 +145,9 @@ public class FFmpegHelper {
         return arguments;
     }
 
-    private static Optional<Path> findOgg(Path directory) throws IOException {
+    private static Optional<Path> findAudio(Path directory) throws IOException {
         try (Stream<Path> files = Files.list(directory)) {
-            return files.filter(path -> path.toString().endsWith(".ogg")).findFirst();
+            return files.filter(path -> path.getFileName().toString().startsWith(AUDIO_FILE)).findFirst();
         }
     }
 
@@ -172,8 +173,20 @@ public class FFmpegHelper {
         }
     }
 
-    /** Convert a local audio file to OGG Vorbis. Returns the failure, or null on success. */
-    public static AudioFailure convertToOgg(Path source, Path targetFile) {
+    /** Copies OGG Vorbis as it is and converts anything else. Returns the failure, or null on success. */
+    public static AudioFailure store(Path source, Path targetFile) throws IOException {
+        String name = source.getFileName().toString().toLowerCase(Locale.ROOT);
+        if ((name.endsWith(".ogg") || name.endsWith(".oga")) && OggPageScanner.scan(source) != null) {
+            if (Files.size(source) > PhononServerConfig.getMaxAudioSizeMB() * 1024L * 1024L) {
+                return AudioFailure.TOO_LARGE;
+            }
+            Files.copy(source, targetFile, StandardCopyOption.REPLACE_EXISTING);
+            return null;
+        }
+        return convertToOgg(source, targetFile);
+    }
+
+    private static AudioFailure convertToOgg(Path source, Path targetFile) {
         Path temporary = targetFile.resolveSibling(targetFile.getFileName() + ".part.ogg");
         Process process = null;
         try {
@@ -214,45 +227,6 @@ public class FFmpegHelper {
                 Files.deleteIfExists(temporary);
             } catch (IOException ignored) {
             }
-        }
-    }
-
-    public static Optional<Long> getDurationMs(Path audioFile) {
-        try {
-            ProcessBuilder pb = new ProcessBuilder(
-                AudioTools.command("ffprobe"),
-                "-v", "quiet",
-                "-show_entries", "format=duration",
-                "-of", "csv=p=0",
-                audioFile.toAbsolutePath().toString()
-            );
-
-            Process process = pb.start();
-
-            boolean finished = process.waitFor(30, TimeUnit.SECONDS);
-            if (!finished) {
-                process.destroyForcibly();
-                Phonon.LOGGER.warn("FFprobe timeout for {}", audioFile);
-                return Optional.empty();
-            }
-
-            String output;
-            try (var reader = process.inputReader()) {
-                output = reader.readLine();
-            }
-
-            if (process.exitValue() != 0 || output == null || output.isBlank()) {
-                Phonon.LOGGER.warn("FFprobe failed for {}", audioFile);
-                return Optional.empty();
-            }
-
-            double seconds = Double.parseDouble(output.trim());
-            long ms = (long) (seconds * 1000);
-            return Optional.of(ms);
-
-        } catch (Exception e) {
-            Phonon.LOGGER.error("Failed to get duration for {}: {}", audioFile, e.getMessage());
-            return Optional.empty();
         }
     }
 }

@@ -147,20 +147,11 @@ public final class ServerAudioStorage {
     private DownloadResult importBlocking(UUID resourceId, Path source) {
         Path targetFile = storageDir.resolve(resourceId + ".ogg");
         try {
-            String fileName = source.getFileName().toString();
-            String title = stripExtension(fileName);
-            if (fileName.toLowerCase(Locale.ROOT).endsWith(".ogg") && OggPageScanner.scan(source) != null) {
-                if (Files.size(source) > getMaxAudioBytes()) {
-                    return DownloadResult.failed(AudioFailure.TOO_LARGE);
-                }
-                Files.copy(source, targetFile, StandardCopyOption.REPLACE_EXISTING);
-            } else {
-                AudioFailure failure = FFmpegHelper.convertToOgg(source, targetFile);
-                if (failure != null) {
-                    return deleteAndReturn(targetFile, DownloadResult.failed(failure));
-                }
+            AudioFailure failure = FFmpegHelper.store(source, targetFile);
+            if (failure != null) {
+                return deleteAndReturn(targetFile, DownloadResult.failed(failure));
             }
-            return validateStored(resourceId, targetFile, DownloadResult.ok(title));
+            return validateStored(resourceId, targetFile, DownloadResult.ok(stripExtension(source.getFileName().toString())));
         } catch (IOException e) {
             Phonon.LOGGER.error("Failed to import {}", source, e);
             return deleteAndReturn(targetFile, DownloadResult.failed(AudioFailure.UNKNOWN));
@@ -324,7 +315,7 @@ public final class ServerAudioStorage {
         if (info != null && info.durationMs() > 0) {
             return info.durationMs();
         }
-        return getAudioPath(resourceId).flatMap(FFmpegHelper::getDurationMs).orElse(-1L);
+        return -1;
     }
 
     public boolean deleteAudio(UUID resourceId) {

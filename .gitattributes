@@ -16,3 +16,6 @@
 *.cfg text eol=lf
 *.jks binary
 *.webp binary
+ffmpeg/builds/linux-* binary
+ffmpeg/builds/macos-* binary
+ffmpeg/builds/windows-* binary

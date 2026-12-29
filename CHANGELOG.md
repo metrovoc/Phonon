@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.1-beta.1
+
+For every Minecraft release from 1.21.1 to 26.3, on NeoForge and Fabric, up from 0.4.0.
+
+### Changes
+
+- FFmpeg comes inside Phonon instead of being downloaded, built from FFmpeg's official source for Windows and Linux on
+  x64, Linux on ARM64, and macOS. Files in `phonon_music` need no audio tools at all, and links need only yt-dlp and
+  Deno, a smaller download.
+- `allowToolInstall` covers yt-dlp and Deno only. Phonon unpacks its own FFmpeg into `phonon/tools` either way, replacing
+  a copy an earlier version installed there, and removes that version's FFprobe.
+
+The file is larger, about 18 MB, because it holds FFmpeg for five systems.
+
 ## 0.4.0
 
 For every Minecraft release from 1.21.1 to 26.3, on NeoForge and Fabric, up from 0.3.1. This release promotes the 0.4

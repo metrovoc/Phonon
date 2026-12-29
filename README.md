@@ -44,17 +44,21 @@ AAC, Opus, WMA and OGG are accepted, and the originals stay in the folder.
 ## Audio tools
 
 Adding audio happens on the machine that runs the server, which in singleplayer is your own PC. Direct links to OGG
-files need nothing else. Other links and non-OGG files need yt-dlp, FFmpeg and Deno.
+files and everything in `phonon_music` need nothing else. Other links need yt-dlp and Deno.
 
 If they are missing, Phonon offers to install them in chat the first time they are needed. An operator clicks to
 accept, and pinned builds with verified checksums go into `phonon/tools` in the game folder. Tools already on `PATH`
 are used when Phonon hasn't installed its own. Server owners can turn this off with `allowToolInstall`.
 
-To install them yourself on Windows, run this, then restart the Minecraft Launcher. winget installs FFmpeg and Deno too.
+To install them yourself on Windows, run this, then restart the Minecraft Launcher. winget installs Deno too.
 
 ```powershell
 winget install --source winget --id yt-dlp.yt-dlp
 ```
+
+FFmpeg, which converts the audio, comes with Phonon and is unpacked into `phonon/tools` in the game folder. It is
+[built from the official source](https://github.com/metrovoc/Phonon/tree/main/ffmpeg) for Windows and Linux on x64,
+Linux on ARM64, and macOS. On other systems, install FFmpeg yourself.
 
 ### When a site blocks the server
 
@@ -113,7 +117,7 @@ All commands need operator permission.
 | `/phonon config <setting> <value>` | Change a server setting and save it |
 | `/phonon config <setting> reset` | Put a server setting back to its default |
 | `/phonon tools` | Show audio tool versions, and which sites last worked or were blocked |
-| `/phonon tools install` | Install yt-dlp, FFmpeg and Deno into the game folder |
+| `/phonon tools install` | Install yt-dlp and Deno into the game folder |
 | `/phonon tools update` | Update Phonon's yt-dlp, installing it first if it's only on the system |
 | `/phonon tools help` | What to do when a site blocks the server |
 

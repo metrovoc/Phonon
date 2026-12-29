@@ -35,6 +35,7 @@ MADE = {
     "mp2.ts": "-c:a mp2", "aac.flv": "-c:a aac", "nelly.flv": "-ar 22050 -ac 1 -c:a nellymoser",
     "fragmented.mp4": "-c:a aac -movflags frag_keyframe+empty_moov", "tta.tta": "-c:a tta", "au.au": "", "aiff.aiff": "",
 }
+TONE = ["-f", "lavfi", "-i", "sine=440:d=8:r=44100", "-ac", "2"]
 # The same as TitleSearch.THUMBNAIL_FILTER
 THUMBNAIL = ("scale=64:36:force_original_aspect_ratio=increase:flags=area,crop=64:36,split[a][b];"
              "[a]palettegen=max_colors=32[p];[b][p]paletteuse=dither=none")
@@ -59,9 +60,8 @@ def samples(folder):
 
     with futures.ThreadPoolExecutor(12) as pool:
         list(pool.map(fetch, [name for found in pool.map(names, FOLDERS) for name in found]))
-    tone = ["-f", "lavfi", "-i", "sine=440:d=8:r=44100", "-ac", "2"]
     for name, options in MADE.items():
-        result = run("ffmpeg", "-v", "error", "-y", *tone, *options.split(), folder / f"made_{name}")
+        result = run("ffmpeg", "-v", "error", "-y", *TONE, *options.split(), folder / f"made_{name}")
         if result.returncode:
             raise SystemExit(f"Couldn't make {name}: {result.stderr}")
     for kind in ("jpg", "png", "webp"):
@@ -102,6 +102,11 @@ def compare(folder, outs):
     failed = False
     with futures.ThreadPoolExecutor(4) as pool:
         wanted = dict(zip(expected, pool.map(lambda n: measure(reference / f"{n}.ogg"), expected)))
+        for name, options in MADE.items():  # known from the tone they were made from, whatever the full FFmpeg says
+            shape = re.findall(r"-a[rc] \d+", options)
+            run("ffmpeg", "-v", "error", "-y", *TONE, *" ".join(shape).split(), reference / "tone.wav")
+            wanted[f"made_{name}"] = measure(reference / "tone.wav")
+            expected[f"made_{name}"][0] = 0
         for out in outs:
             results = json.loads((out / "results.json").read_text())
             got = dict(zip(results, pool.map(lambda n: measure(out / f"{n}.ogg"), results)))

@@ -20,7 +20,8 @@ fetch() { # name, repository, tag, the commit it must be
 fetch ogg xiph/ogg v1.3.6 be05b13e98b048f0b5a0f5fa8ce514d56db5f822
 fetch vorbis xiph/vorbis v1.3.7 0657aee69dec8508a0011f47f3b69d7538e9d262
 fetch zlib madler/zlib v1.3.2 da607da739fa6047df13e66a2af6b8bec7c2a498
-fetch ffmpeg FFmpeg/FFmpeg n9.1 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+# 8.1 to 9.1 reject CAF files whose packet table comes before the audio (libavformat/cafdec.c, read_pakt_chunk)
+fetch ffmpeg FFmpeg/FFmpeg n8.0.4 254f19d922331abe208bd4f0b7df0fb0d493fd4a
 
 CMAKE="-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_PREFIX_PATH=$P -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
 CROSS=; LDEXTRA=
@@ -48,7 +49,7 @@ PKG_CONFIG_LIBDIR="$P/lib/pkgconfig" ./configure $CROSS --pkg-config=pkg-config 
   --enable-encoder=libvorbis,png --enable-muxer=ogg,image2 \
   --enable-filter=aresample,aformat,anull,atrim,scale,crop,split,palettegen,paletteuse,format,null,trim \
   > configure.log || { tail -40 configure.log ffbuild/config.log; exit 1; }
-! grep "did not match anything" configure.log
-make -j "$JOBS" ffmpeg > make.log 2>&1 || { grep -iE -A3 'error' make.log | tail -40; exit 1; }
+if grep "did not match anything" configure.log; then exit 1; fi
+make -j "$JOBS" ffmpeg > make.log 2>&1 || { tail -40 make.log; exit 1; }
 if [ "$TARGET" = windows ]; then cp ffmpeg.exe "$OUT"; else cp ffmpeg "$OUT"; fi
 ls -l "$OUT"

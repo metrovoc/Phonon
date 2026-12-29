@@ -9,6 +9,10 @@ version = modVersion
 group = sc.properties["mod.group"]
 base.archivesName = "phonon-neoforge-$mc"
 
+// CurseForge's jar has no tool installer; see stonecutter.gradle.kts.
+val curseforge = providers.gradleProperty("store").orNull == "curseforge"
+if (curseforge) version = "$modVersion-curseforge"
+
 val requiredJava = if (sc.current.parsed >= "26.1") JavaVersion.VERSION_25 else JavaVersion.VERSION_21
 
 repositories {
@@ -25,6 +29,10 @@ val driver: SourceSet = sourceSets.create("driver")
 
 // Both loaders share src/; each build leaves out the other's package.
 sourceSets.main { java.exclude("com/metrovoc/phonon/fabric/**") }
+if (curseforge) {
+    sourceSets.main { java.exclude("**/ToolInstaller.java", "**/AudioToolManifest.java") }
+    sourceSets.test { java.exclude("**/AudioToolManifestTest.java") }
+}
 driver.java.exclude("driver/FabricHook.java")
 configurations[driver.implementationConfigurationName].extendsFrom(configurations.implementation.get())
 configurations[driver.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())

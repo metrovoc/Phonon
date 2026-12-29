@@ -38,7 +38,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build and test
-        run: ./gradlew :${{ matrix.node }}:build :${{ matrix.node }}:driverClasses --configure-on-demand --console=plain
+        run: |
+          for store in modrinth curseforge; do
+            ./gradlew :${{ matrix.node }}:build :${{ matrix.node }}:driverClasses -Pstore=$store --configure-on-demand --console=plain
+          done
 
       - name: Upload mod artifact
         uses: actions/upload-artifact@v4

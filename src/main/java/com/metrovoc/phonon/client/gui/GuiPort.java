@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 //?} else
 /*import net.minecraft.client.gui.components.PlayerFaceRenderer;*/
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 //? if >=1.21.9 {
@@ -52,6 +53,16 @@ final class GuiPort {
         return player != null && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         //?} else
         /*return player != null && player.hasPermissions(2);*/
+    }
+
+    /** Swaps the speaker for chat, where messages have text to click. */
+    static void openChat() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.player.closeContainer();
+        //? if >=1.21.9 {
+        mc.gui.setScreen(new ChatScreen("", false));
+        //?} else
+        /*mc.gui.setScreen(new ChatScreen(""));*/
     }
 
     static boolean speakerScreenOpen() {

@@ -135,9 +135,9 @@ public class FFmpegHelper {
             "--encoding", "utf-8",
             "--print-to-file", "after_move:title", tempDir.resolve(TITLE_FILE).toString()
         ));
-        AudioTools.installed("ffmpeg").ifPresent(ffmpeg ->
+        AudioTools.outsidePath("ffmpeg").ifPresent(ffmpeg ->
             arguments.addAll(List.of("--ffmpeg-location", ffmpeg.getParent().toString())));
-        AudioTools.installed("deno").ifPresent(deno ->
+        AudioTools.outsidePath("deno").ifPresent(deno ->
             arguments.addAll(List.of("--js-runtimes", "deno:" + deno)));
         arguments.addAll(AudioTools.networkArguments());
         arguments.addAll(List.of("--", url));

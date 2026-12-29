@@ -32,10 +32,14 @@ public class NeoForgeServerConfig {
     public final ModConfigSpec.IntValue audioQuality;
 
     // Tool settings
+    //? if !curseforge {
     public final ModConfigSpec.BooleanValue allowToolInstall;
     public final ModConfigSpec.BooleanValue autoUpdateYtDlp;
+    //?}
     public final ModConfigSpec.ConfigValue<String> downloadProxy;
+    //? if !curseforge {
     public final ModConfigSpec.ConfigValue<String> cookiesFile;
+    //?}
     public final ModConfigSpec.BooleanValue anyoneCanControlStations;
 
     // Permission settings
@@ -108,6 +112,7 @@ public class NeoForgeServerConfig {
 
         builder.push("tools");
 
+        //? if !curseforge {
         allowToolInstall = builder
             .comment("Let operators install yt-dlp, FFmpeg and Deno into the game folder from an in-game prompt.")
             .define("allowToolInstall", true);
@@ -115,14 +120,17 @@ public class NeoForgeServerConfig {
         autoUpdateYtDlp = builder
             .comment("Update the yt-dlp Phonon installed when the server starts, if it's over 30 days old. This runs newly downloaded code.")
             .define("autoUpdateYtDlp", false);
+        //?}
 
         downloadProxy = builder
             .comment("Send yt-dlp's traffic through this proxy, such as socks5://host:1080. Can help when a site blocks this server's address.")
             .define("downloadProxy", "");
 
+        //? if !curseforge {
         cookiesFile = builder
             .comment("A Netscape-format cookies file for yt-dlp, relative to the server folder. Keep it private. yt-dlp warns the account can be banned, so use a spare one.")
             .define("cookiesFile", "");
+        //?}
 
         builder.pop();
 
@@ -175,13 +183,19 @@ public class NeoForgeServerConfig {
         PhononServerConfig.setDownloadReadTimeoutSeconds(INSTANCE.downloadReadTimeoutSeconds::get);
         PhononServerConfig.setMaxAudioSizeMB(INSTANCE.maxAudioSizeMB::get);
         PhononServerConfig.setAudioQuality(INSTANCE.audioQuality::get);
+        //? if !curseforge {
         PhononServerConfig.setAllowToolInstall(INSTANCE.allowToolInstall::get);
+        //?}
         PhononServerConfig.setOwnerOnlySpeakers(INSTANCE.ownerOnlySpeakers::get);
         PhononServerConfig.setAnyoneCanAddTracks(INSTANCE.anyoneCanAddTracks::get);
         PhononServerConfig.setAnyoneCanControlStations(INSTANCE.anyoneCanControlStations::get);
+        //? if !curseforge {
         PhononServerConfig.setAutoUpdateYtDlp(INSTANCE.autoUpdateYtDlp::get);
+        //?}
         PhononServerConfig.setDownloadProxy(INSTANCE.downloadProxy::get);
+        //? if !curseforge {
         PhononServerConfig.setCookiesFile(INSTANCE.cookiesFile::get);
+        //?}
         PhononServerConfig.setMuffleBehindWalls(INSTANCE.muffleBehindWalls::get);
         PhononServerConfig.setHearingDistance(INSTANCE.hearingDistance::get);
     }

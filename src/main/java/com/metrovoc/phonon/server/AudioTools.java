@@ -2,45 +2,30 @@ package com.metrovoc.phonon.server;
 
 import com.metrovoc.phonon.Phonon;
 import com.metrovoc.phonon.config.PhononServerConfig;
-import com.metrovoc.phonon.server.AudioToolManifest.Asset;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.security.DigestInputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.stream.Stream;
 
-/**
- * Finds yt-dlp, FFmpeg and Deno, and installs pinned copies into the game folder when an operator accepts.
- * Installed copies win over the system's, because they exist only if the system's were missing.
- */
+/** Finds yt-dlp, FFmpeg and Deno, in Phonon's own folder or wherever this computer keeps them. */
 public final class AudioTools {
     public static final List<String> TOOLS = List.of("yt-dlp", "ffmpeg", "ffprobe", "deno");
-    private static final boolean WINDOWS =
-        System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+    private static final String OS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+    static final boolean MAC = OS.contains("mac") || OS.contains("darwin");
+    static final boolean WINDOWS = !MAC && OS.contains("win");
 
     public enum Source { INSTALLED, SYSTEM, MISSING }
 
@@ -54,8 +39,14 @@ public final class AudioTools {
         toolsDir = gameDir.toAbsolutePath().normalize().resolve("phonon").resolve("tools");
     }
 
+    /** Where Phonon keeps its own copies, and where owners may put theirs. */
+    static Path folder() {
+        return toolsDir;
+    }
+
+    /** What to run for a tool: a path if it was found, or its bare name. */
     public static String command(String tool) {
-        return installed(tool).map(Path::toString).orElse(tool);
+        return find(tool).map(Path::toString).orElse(tool);
     }
 
     public static Optional<Path> installed(String tool) {
@@ -66,139 +57,112 @@ public final class AudioTools {
         return Files.isRegularFile(path) ? Optional.of(path) : Optional.empty();
     }
 
+    /** Phonon's own copy, or else the system's. */
+    public static Optional<Path> find(String tool) {
+        return installed(tool)
+            .or(() -> in(preferredFolders(), tool))
+            .or(() -> in(pathFolders(), tool))
+            .or(() -> in(packageFolders(), tool))
+            .or(() -> wingetPackage(tool));
+    }
+
+    /** A tool yt-dlp wouldn't find by itself, because it isn't on PATH. */
+    public static Optional<Path> outsidePath(String tool) {
+        return find(tool).filter(path -> !pathFolders().contains(path.getParent()));
+    }
+
     public static List<Status> status() {
         List<Status> statuses = new ArrayList<>();
         for (String tool : TOOLS) {
             Source source = installed(tool).isPresent() ? Source.INSTALLED
-                : onPath(tool) ? Source.SYSTEM
+                : find(tool).isPresent() ? Source.SYSTEM
                 : Source.MISSING;
             statuses.add(new Status(tool, source));
         }
         return statuses;
     }
 
-    private static boolean onPath(String tool) {
+    private static Optional<Path> in(List<Path> folders, String tool) {
+        return folders.stream().map(folder -> folder.resolve(fileName(tool))).filter(Files::isExecutable).findFirst();
+    }
+
+    private static List<Path> pathFolders() {
         String path = System.getenv("PATH");
-        if (path == null) {
-            return false;
-        }
-        for (String directory : path.split(File.pathSeparator)) {
-            if (!directory.isBlank() && Files.isExecutable(Path.of(directory).resolve(fileName(tool)))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static String fileName(String tool) {
-        return WINDOWS ? tool + ".exe" : tool;
-    }
-
-    private static Optional<List<Asset>> assets() {
-        return AudioToolManifest.forPlatform(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
-    }
-
-    public static boolean canInstall() {
-        return assets().isPresent();
-    }
-
-    /** Download size of everything not yet installed. */
-    public static long installBytes() {
-        return assets().orElse(List.of()).stream()
-            .filter(asset -> installed(asset.tool()).isEmpty())
-            .mapToLong(Asset::bytes)
-            .sum();
-    }
-
-    /** Blocking. Reports each tool's name as it starts. */
-    public static void install(Consumer<String> progress) throws IOException {
-        List<Asset> assets = assets().orElseThrow(() -> new IOException("No tool builds for this platform"));
-        Files.createDirectories(toolsDir);
-        HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
-        for (Asset asset : assets) {
-            if (installed(asset.tool()).isEmpty()) {
-                progress.accept(asset.tool());
-                installAsset(client, asset);
-            }
-        }
-    }
-
-    private static void installAsset(HttpClient client, Asset asset) throws IOException {
-        Path download = toolsDir.resolve(asset.tool() + ".download");
-        Path unpacked = toolsDir.resolve(asset.tool() + ".part");
-        try {
-            fetch(client, asset, download);
-            unpack(download, unpacked, asset);
-            if (!WINDOWS && !unpacked.toFile().setExecutable(true)) {
-                throw new IOException("Could not make " + asset.tool() + " executable");
-            }
-            Path target = toolsDir.resolve(fileName(asset.tool()));
+        List<Path> folders = new ArrayList<>();
+        for (String folder : path == null ? new String[0] : path.split(File.pathSeparator)) {
             try {
-                Files.move(unpacked, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(unpacked, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-            Phonon.LOGGER.info("Installed {} from {}", asset.tool(), asset.url());
-        } finally {
-            Files.deleteIfExists(download);
-            Files.deleteIfExists(unpacked);
-        }
-    }
-
-    private static void fetch(HttpClient client, Asset asset, Path destination) throws IOException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(asset.url())).GET().build();
-        HttpResponse<InputStream> response;
-        try {
-            response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Interrupted while downloading " + asset.tool(), e);
-        }
-        MessageDigest digest = sha256();
-        try (InputStream input = new DigestInputStream(response.body(), digest)) {
-            if (response.statusCode() != 200) {
-                throw new IOException("HTTP " + response.statusCode() + " for " + asset.url());
-            }
-            Files.copy(input, destination, StandardCopyOption.REPLACE_EXISTING);
-        }
-        String actual = HexFormat.of().formatHex(digest.digest());
-        if (!actual.equals(asset.sha256())) {
-            throw new IOException("Checksum mismatch for " + asset.tool() + ": " + actual);
-        }
-    }
-
-    private static void unpack(Path download, Path destination, Asset asset) throws IOException {
-        switch (asset.packaging()) {
-            case RAW -> Files.copy(download, destination, StandardCopyOption.REPLACE_EXISTING);
-            case GZIP -> {
-                try (InputStream input = new GZIPInputStream(Files.newInputStream(download))) {
-                    Files.copy(input, destination, StandardCopyOption.REPLACE_EXISTING);
+                if (!folder.isBlank()) {
+                    folders.add(Path.of(folder));
                 }
+            } catch (InvalidPathException ignored) {
             }
-            case ZIP -> unzipTool(download, destination, fileName(asset.tool()));
         }
+        return folders;
     }
 
-    private static void unzipTool(Path zip, Path destination, String entryName) throws IOException {
-        try (ZipInputStream input = new ZipInputStream(Files.newInputStream(zip))) {
-            for (ZipEntry entry = input.getNextEntry(); entry != null; entry = input.getNextEntry()) {
-                if (entry.getName().equals(entryName)) {
-                    try (OutputStream output = Files.newOutputStream(destination)) {
-                        input.transferTo(output);
-                    }
-                    return;
+    /**
+     * Copies to prefer over PATH's: where yt-dlp's and Deno's own instructions put them, which are newer than a
+     * distribution's, and Homebrew's ffmpeg-full, since its plain ffmpeg can't write Vorbis.
+     */
+    private static List<Path> preferredFolders() {
+        Path home = Path.of(System.getProperty("user.home", ""));
+        return List.of(home.resolve(".local/bin"), home.resolve(".deno/bin"),
+            Path.of("/opt/homebrew/opt/ffmpeg-full/bin"), Path.of("/usr/local/opt/ffmpeg-full/bin"));
+    }
+
+    /** Package managers' folders. A game started from a launcher often lacks them on PATH, as does one already running. */
+    private static List<Path> packageFolders() {
+        if (!WINDOWS) {
+            return List.of(Path.of("/opt/homebrew/bin"), Path.of("/usr/local/bin"), Path.of("/opt/local/bin"),
+                Path.of("/home/linuxbrew/.linuxbrew/bin"));
+        }
+        List<Path> folders = new ArrayList<>();
+        winget("LOCALAPPDATA", "Microsoft\\WinGet\\Links").ifPresent(folders::add);
+        winget("ProgramFiles", "WinGet\\Links").ifPresent(folders::add);
+        return folders;
+    }
+
+    private static Optional<Path> winget(String variable, String folder) {
+        return Optional.ofNullable(System.getenv(variable)).map(root -> Path.of(root, folder));
+    }
+
+    /** winget only links programs when Windows lets it, and otherwise leaves them in their packages. */
+    private static Optional<Path> wingetPackage(String tool) {
+        if (!WINDOWS) {
+            return Optional.empty();
+        }
+        for (Optional<Path> packages : List.of(winget("LOCALAPPDATA", "Microsoft\\WinGet\\Packages"), winget("ProgramFiles", "WinGet\\Packages"))) {
+            Optional<Path> found = packages.flatMap(folder -> inPackages(folder, fileName(tool)));
+            if (found.isPresent()) {
+                return found;
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Looks only in the packages of the tools' publishers, where FFmpeg sits two folders down. */
+    static Optional<Path> inPackages(Path packages, String file) {
+        List<Path> ours = new ArrayList<>();
+        try (DirectoryStream<Path> folders = Files.newDirectoryStream(packages, "{yt-dlp,Gyan,DenoLand}.*")) {
+            folders.forEach(ours::add);
+        } catch (IOException e) {
+            return Optional.empty();
+        }
+        for (Path folder : ours) {
+            try (Stream<Path> files = Files.find(folder, 3, (path, attributes) -> attributes.isRegularFile() && path.endsWith(file))) {
+                Optional<Path> found = files.findFirst();
+                if (found.isPresent()) {
+                    return found;
                 }
+            } catch (IOException | UncheckedIOException e) {
+                Phonon.LOGGER.debug("Could not look in {}", folder, e);
             }
         }
-        throw new IOException(entryName + " not found in " + zip.getFileName());
+        return Optional.empty();
     }
 
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+    static String fileName(String tool) {
+        return WINDOWS ? tool + ".exe" : tool;
     }
 
     /** The server's proxy and cookies settings, as yt-dlp arguments. */
@@ -208,16 +172,18 @@ public final class AudioTools {
         if (!proxy.isEmpty()) {
             arguments.addAll(List.of("--proxy", proxy));
         }
+        //? if !curseforge {
         String cookies = PhononServerConfig.getCookiesFile().strip();
         if (!cookies.isEmpty()) {
             // Downloads run in a temporary folder, so a relative path has to be pinned to the server's
             arguments.addAll(List.of("--cookies", Path.of(cookies).toAbsolutePath().toString()));
         }
+        //?}
         return arguments;
     }
 
     /** Blocking. A command's output, or null if it failed or ran out of time. */
-    private static String run(int timeoutSeconds, String... command) throws InterruptedException {
+    static String run(int timeoutSeconds, String... command) throws InterruptedException {
         Path output = null;
         Process process = null;
         try {
@@ -244,11 +210,14 @@ public final class AudioTools {
         }
     }
 
-    /** Blocking. What a tool reports as its version, or null if it can't be run. */
+    /** Blocking. What a tool reports as its version, or null if it can't be run or, for FFmpeg, can't write Vorbis. */
     public static String version(String tool) {
         String flag = tool.equals("ffmpeg") || tool.equals("ffprobe") ? "-version" : "--version";
         try {
-            String output = run(10, command(tool), flag);
+            String output = run(20, command(tool), flag);
+            if (tool.equals("ffmpeg") && output != null && !output.contains("--enable-libvorbis")) {
+                return null;
+            }
             return output == null || output.isBlank() ? null : shortVersion(tool, output.lines().findFirst().orElse(""));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -277,28 +246,5 @@ public final class AudioTools {
         } catch (RuntimeException notADate) {
             return -1;
         }
-    }
-
-    /** Blocking. Installs Phonon's own yt-dlp, which then takes over from any copy on the system. */
-    public static void installYtDlp() throws IOException {
-        List<Asset> assets = assets().orElseThrow(() -> new IOException("No tool builds for this platform"));
-        Files.createDirectories(toolsDir);
-        HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
-        for (Asset asset : assets) {
-            if (asset.tool().equals("yt-dlp")) {
-                installAsset(client, asset);
-            }
-        }
-    }
-
-    /** Blocking. Lets the installed yt-dlp update itself, since video sites change faster than mod releases. */
-    public static boolean updateYtDlp() throws IOException, InterruptedException {
-        if (installed("yt-dlp").isEmpty()) {
-            installYtDlp();
-        }
-        Path ytDlp = installed("yt-dlp").orElseThrow(() -> new IOException("yt-dlp couldn't be installed"));
-        String output = run(300, ytDlp.toString(), "--update-to", "stable");
-        Phonon.LOGGER.info("yt-dlp update:\n{}", output);
-        return output != null;
     }
 }

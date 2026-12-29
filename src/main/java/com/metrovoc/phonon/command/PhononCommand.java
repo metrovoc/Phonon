@@ -16,6 +16,9 @@ import com.metrovoc.phonon.network.packets.SyncSettingsPacket;
 import com.metrovoc.phonon.Phonon;
 import com.metrovoc.phonon.platform.PlatformHelper;
 import com.metrovoc.phonon.server.AddFlow;
+import com.metrovoc.phonon.server.ToolGuide;
+//? if !curseforge
+import com.metrovoc.phonon.server.ToolInstaller;
 import com.metrovoc.phonon.server.ToolsFlow;
 import com.metrovoc.phonon.server.AudioFailure;
 import com.metrovoc.phonon.server.AudioLibrary;
@@ -32,15 +35,12 @@ import net.minecraft.server.permissions.Permissions;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Server commands for managing audio resources.
  * Simple, flat command structure.
  */
 public class PhononCommand {
-    private static final AtomicBoolean installing = new AtomicBoolean();
-
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("phonon")
             //? if >=1.21.11 {
@@ -110,46 +110,14 @@ public class PhononCommand {
     }
 
     private static int installTools(CommandContext<CommandSourceStack> ctx) {
-        CommandSourceStack source = ctx.getSource();
-        if (!PhononServerConfig.getAllowToolInstall()) {
-            source.sendFailure(Component.translatable("phonon.tools.install_disabled"));
-            return 0;
+        //? if !curseforge {
+        if (ToolInstaller.canInstall()) {
+            ToolInstaller.install(ctx.getSource());
+            return 1;
         }
-        if (!AudioTools.canInstall()) {
-            source.sendFailure(Component.translatable("phonon.tools.unsupported"));
-            return 0;
-        }
-        if (!installing.compareAndSet(false, true)) {
-            source.sendFailure(Component.translatable("phonon.tools.busy"));
-            return 0;
-        }
-
-        MinecraftServer server = source.getServer();
-        tell(source, Component.translatable("phonon.tools.installing", formatSize(AudioTools.installBytes()))
-            .withStyle(ChatFormatting.YELLOW));
-        ServerAudioStorage.getInstance().runAsync(() -> {
-            String error = null;
-            try {
-                AudioTools.install(tool -> server.execute(() -> tell(source,
-                    Component.translatable("phonon.tools.installing_one", tool).withStyle(ChatFormatting.GRAY))));
-            } catch (Exception e) {
-                Phonon.LOGGER.error("Failed to install audio tools", e);
-                error = e.getMessage();
-            }
-            String failure = error;
-            server.execute(() -> finishInstall(source, failure));
-        });
+        //?}
+        ToolGuide.show(ctx.getSource());
         return 1;
-    }
-
-    private static void finishInstall(CommandSourceStack source, String error) {
-        installing.set(false);
-        if (error != null) {
-            source.sendFailure(Component.translatable("phonon.tools.install_failed", error));
-            return;
-        }
-        tell(source, Component.translatable("phonon.tools.installed").withStyle(ChatFormatting.GREEN));
-        AddFlow.retryAfterInstall();
     }
 
     private static int updateTools(CommandContext<CommandSourceStack> ctx) {

@@ -42,10 +42,14 @@ public final class FabricConfig {
         int readTimeout = v.integer("download", "readTimeoutSeconds", PhononServerConfig.DEFAULT_DOWNLOAD_READ_TIMEOUT, 30, 600);
         int maxAudioSize = v.integer("download", "maxAudioSizeMB", PhononServerConfig.DEFAULT_MAX_AUDIO_SIZE_MB, 16, PhononServerConfig.MAX_AUDIO_SIZE_MB);
         int audioQuality = v.integer("download", "audioQuality", PhononServerConfig.DEFAULT_AUDIO_QUALITY, 0, 10);
+        //? if !curseforge {
         boolean allowToolInstall = v.bool("tools", "allowToolInstall", true);
         boolean autoUpdateYtDlp = v.bool("tools", "autoUpdateYtDlp", false);
+        //?}
         String downloadProxy = v.string("tools", "downloadProxy", "");
+        //? if !curseforge {
         String cookiesFile = v.string("tools", "cookiesFile", "");
+        //?}
         boolean ownerOnlySpeakers = v.bool("permissions", "ownerOnlySpeakers", false);
         boolean anyoneCanAddTracks = v.bool("permissions", "anyoneCanAddTracks", false);
         boolean anyoneCanControlStations = v.bool("permissions", "anyoneCanControlStations", false);
@@ -59,10 +63,14 @@ public final class FabricConfig {
         PhononServerConfig.setDownloadReadTimeoutSeconds(() -> readTimeout);
         PhononServerConfig.setMaxAudioSizeMB(() -> maxAudioSize);
         PhononServerConfig.setAudioQuality(() -> audioQuality);
+        //? if !curseforge {
         PhononServerConfig.setAllowToolInstall(() -> allowToolInstall);
         PhononServerConfig.setAutoUpdateYtDlp(() -> autoUpdateYtDlp);
+        //?}
         PhononServerConfig.setDownloadProxy(() -> downloadProxy);
+        //? if !curseforge {
         PhononServerConfig.setCookiesFile(() -> cookiesFile);
+        //?}
         PhononServerConfig.setOwnerOnlySpeakers(() -> ownerOnlySpeakers);
         PhononServerConfig.setAnyoneCanAddTracks(() -> anyoneCanAddTracks);
         PhononServerConfig.setAnyoneCanControlStations(() -> anyoneCanControlStations);

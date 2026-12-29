@@ -38,7 +38,7 @@ public enum AudioFailure {
         new Rule(NETWORK, List.of("timed out", "getaddrinfo", "name resolution", "nodename nor servname",
             "network is unreachable", "connection refused", "connection reset", "ssl:")),
         new Rule(TOOLS_MISSING, List.of("ffmpeg not found", "ffprobe and ffmpeg not found", "ffprobe not found",
-            "no supported javascript runtime"))
+            "encoder not found", "no supported javascript runtime"))
     );
 
     /** Reads the cause from yt-dlp's log. */

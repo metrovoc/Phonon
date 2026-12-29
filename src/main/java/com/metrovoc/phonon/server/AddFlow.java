@@ -2,7 +2,6 @@ package com.metrovoc.phonon.server;
 
 import com.metrovoc.phonon.audio.AudioManager;
 import com.metrovoc.phonon.audio.AudioResource;
-import com.metrovoc.phonon.config.PhononServerConfig;
 import com.metrovoc.phonon.platform.PlatformHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -91,6 +90,7 @@ public final class AddFlow {
     public static void clear() {
         jobs.clear();
         retryAfterInstall = null;
+        ToolGuide.stopWatching();
     }
 
     private static void finish(CommandSourceStack source, AddRequest request, UUID id, DownloadResult result) {
@@ -131,16 +131,21 @@ public final class AddFlow {
         }
     }
 
+    /** Offers to install the tools, or where that isn't possible, explains how to. */
     public static void offerInstall(CommandSourceStack source) {
-        if (!PhononServerConfig.getAllowToolInstall()) {
-            source.sendSystemMessage(Component.translatable("phonon.tools.install_disabled").withStyle(ChatFormatting.GRAY));
-        } else if (!AudioTools.canInstall()) {
-            source.sendSystemMessage(Component.translatable("phonon.tools.unsupported").withStyle(ChatFormatting.GRAY));
-        } else {
+        if (source.getPlayer() != null && !PlayerPermissions.isOperator(source.getPlayer())) {
+            source.sendSystemMessage(Component.translatable("phonon.tools.ask_operator").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        //? if !curseforge {
+        if (ToolInstaller.canInstall()) {
             source.sendSystemMessage(Component.translatable("phonon.tools.offer",
                 action("/phonon tools install", Component.translatable(
-                    "phonon.tools.install_button", formatSize(AudioTools.installBytes())))));
+                    "phonon.tools.install_button", formatSize(ToolInstaller.installBytes())))));
+            return;
         }
+        //?}
+        ToolGuide.show(source);
     }
 
     /** Bracketed, clickable chat text that runs a command, like vanilla's chat actions. */

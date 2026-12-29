@@ -189,7 +189,7 @@ public final class TitleSearch {
             } else {
                 arguments.add("--no-playlist");
             }
-            AudioTools.installed("deno").ifPresent(deno -> arguments.addAll(List.of("--js-runtimes", "deno:" + deno)));
+            AudioTools.outsidePath("deno").ifPresent(deno -> arguments.addAll(List.of("--js-runtimes", "deno:" + deno)));
             arguments.addAll(AudioTools.networkArguments());
             arguments.addAll(List.of("--", source.query(query)));
             try {

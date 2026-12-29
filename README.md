@@ -46,22 +46,35 @@ AAC, Opus, WMA and OGG are accepted, and the originals stay in the folder.
 Adding audio happens on the machine that runs the server, which in singleplayer is your own PC. Direct links to OGG
 files need nothing else. Other links and non-OGG files need yt-dlp, FFmpeg and Deno.
 
-If they are missing, Phonon offers to install them in chat the first time they are needed. An operator clicks to
-accept, and pinned builds with verified checksums go into `phonon/tools` in the game folder. Tools already on `PATH`
-are used when Phonon hasn't installed its own. Server owners can turn this off with `allowToolInstall`.
+These are free programs by other people, not part of Phonon: yt-dlp downloads the audio, FFmpeg converts it, and Deno
+helps yt-dlp read YouTube. The first time they are needed, Phonon helps in chat, in a way that depends on the file:
 
-To install them yourself on Windows, run this, then restart the Minecraft Launcher. winget installs FFmpeg and Deno too.
+- **From Modrinth or GitHub**: an operator clicks to install them. Pinned builds with verified checksums go into
+  `phonon/tools` in the game folder. Server owners can turn this off with `allowToolInstall`.
+- **From CurseForge**, which doesn't allow mods to download programs: Phonon shows the command for your system, with a
+  click to copy it. Once the tools are installed, Phonon finds them without a restart and adds the song you asked for.
+
+To install them ahead of time, run the command for the computer that runs the world. On Windows, in PowerShell:
 
 ```powershell
-winget install --source winget --id yt-dlp.yt-dlp
+winget install --source winget --skip-dependencies yt-dlp.yt-dlp Gyan.FFmpeg.Essentials DenoLand.Deno
 ```
+
+On a Mac with [Homebrew](https://brew.sh), in Terminal (Homebrew's plain `ffmpeg` can't write the format Phonon uses):
+
+```bash
+brew install yt-dlp ffmpeg-full deno
+```
+
+On Linux, `/phonon tools install` shows the steps for your distribution in the CurseForge file. You can also put the
+programs in `phonon/tools` yourself.
 
 ### When a site blocks the server
 
 Sites often distrust addresses from cloud hosts, and the server does the downloading, so links fail as well as searches.
 Run `/phonon tools update` first, since an old yt-dlp fails in similar ways. After that, the server config has
 `downloadProxy` and `cookiesFile`. yt-dlp warns that an account used this way can be banned, so use a spare one and keep
-the file private.
+the file private. The CurseForge file has no `cookiesFile`, as mods there can't read account data.
 
 ## The speaker screen
 

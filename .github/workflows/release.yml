@@ -1,7 +1,8 @@
 name: Release
 run-name: Release ${{ inputs.release_tag || github.ref_name }}
 
-# One tag releases every Stonecutter node: one jar per game version range and loader.
+# One tag releases every Stonecutter node: one jar per game version range and loader for Modrinth and GitHub, and
+# one for CurseForge, which doesn't allow mods that download programs.
 on:
   push:
     tags:
@@ -85,7 +86,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build and test
-        run: ./gradlew :${{ matrix.node }}:build --configure-on-demand --console=plain
+        run: |
+          for store in modrinth curseforge; do
+            ./gradlew :${{ matrix.node }}:build -Pstore=$store --configure-on-demand --console=plain
+          done
         env:
           VERSION: ${{ needs.metadata.outputs.mod_version }}+mc${{ matrix.minecraft }}
 
@@ -95,15 +99,23 @@ jobs:
           set -euo pipefail
           mkdir dist
           artifact="$(find "versions/${{ matrix.node }}/build/libs" -maxdepth 1 -type f -name '*.jar' \
-            ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-dev.jar' -print -quit)"
+            ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-dev.jar' ! -name '*-curseforge.jar' -print -quit)"
           test -n "${artifact}"
           cp "${artifact}" dist/
+          mkdir dist-curseforge
+          cp versions/${{ matrix.node }}/build/libs/*-curseforge.jar dist-curseforge/
           (cd dist && sha256sum *.jar > "$(basename "${artifact}").sha256")
 
       - uses: actions/upload-artifact@v4
         with:
           name: jar-${{ matrix.node }}
           path: dist/*
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curseforge-${{ matrix.node }}
+          path: dist-curseforge/*
           if-no-files-found: error
 
   publish:
@@ -126,6 +138,11 @@ jobs:
         with:
           name: jar-${{ matrix.node }}
           path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: curseforge-${{ matrix.node }}
+          path: dist-curseforge
 
       - name: Prepare release details
         id: details
@@ -156,15 +173,29 @@ jobs:
               output.write("game_versions<<EOF\n" + "\n".join(releases) + "\nEOF\n")
           PY
           echo "jar=$(ls dist/*.jar)" >> "${GITHUB_OUTPUT}"
+          echo "curseforge_jar=$(ls dist-curseforge/*.jar)" >> "${GITHUB_OUTPUT}"
 
-      - name: Publish to Modrinth and CurseForge
+      - name: Publish to Modrinth
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: ${{ vars.MODRINTH_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: ${{ steps.details.outputs.jar }}
+          name: Phonon ${{ needs.metadata.outputs.mod_version }} for ${{ matrix.loader == 'fabric' && 'Fabric' || 'NeoForge' }} ${{ steps.details.outputs.span }}
+          version: ${{ needs.metadata.outputs.mod_version }}+mc${{ matrix.minecraft }}.${{ matrix.loader }}
+          version-type: ${{ needs.metadata.outputs.channel }}
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ steps.details.outputs.game_versions }}
+          dependencies: ${{ matrix.loader == 'fabric' && 'fabric-api(required)' || '' }}
+          changelog-file: ${{ steps.details.outputs.notes }}
+
+      - name: Publish to CurseForge
+        if: ${{ !cancelled() && steps.details.outcome == 'success' }}
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
           curseforge-id: ${{ vars.CURSEFORGE_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-          files: ${{ steps.details.outputs.jar }}
+          files: ${{ steps.details.outputs.curseforge_jar }}
           name: Phonon ${{ needs.metadata.outputs.mod_version }} for ${{ matrix.loader == 'fabric' && 'Fabric' || 'NeoForge' }} ${{ steps.details.outputs.span }}
           version: ${{ needs.metadata.outputs.mod_version }}+mc${{ matrix.minecraft }}.${{ matrix.loader }}
           version-type: ${{ needs.metadata.outputs.channel }}

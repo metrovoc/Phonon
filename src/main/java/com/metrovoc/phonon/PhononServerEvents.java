@@ -13,6 +13,8 @@ import com.metrovoc.phonon.server.AudioTools;
 import com.metrovoc.phonon.server.AudioTransferManager;
 import com.metrovoc.phonon.server.ServerAudioStorage;
 import com.metrovoc.phonon.server.TitleSearch;
+//? if !curseforge
+import com.metrovoc.phonon.server.ToolInstaller;
 import com.metrovoc.phonon.server.ToolsFlow;
 import com.metrovoc.phonon.station.StationManager;
 import com.mojang.brigadier.CommandDispatcher;
@@ -50,7 +52,8 @@ public final class PhononServerEvents {
 
         repairMissingDurations(manager, storage);
 
-        ToolsFlow.autoUpdate();
+        //? if !curseforge
+        ToolInstaller.autoUpdate();
 
         Phonon.LOGGER.info("Loaded {} audio resources", manager.getAllResources().size());
         AudioLibrary.importMusicFolder(server, (file, failure) -> {

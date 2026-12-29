@@ -1,7 +1,5 @@
 package com.metrovoc.phonon.server;
 
-import com.metrovoc.phonon.Phonon;
-import com.metrovoc.phonon.config.PhononServerConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -11,14 +9,15 @@ import net.minecraft.server.level.ServerPlayer;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /** Keeps yt-dlp working: says how old it is and what it last managed, and updates it when asked. */
 public final class ToolsFlow {
-    private static final long STALE_DAYS = 30;
-    private static final AtomicBoolean updating = new AtomicBoolean();
+    static final long STALE_DAYS = 30;
     private static final Map<String, Instant> lastWorked = new ConcurrentHashMap<>();
     private static final Map<String, Instant> lastBlocked = new ConcurrentHashMap<>();
 
@@ -47,7 +46,7 @@ public final class ToolsFlow {
         return site;
     }
 
-    private static long ytDlpAge() {
+    static long ytDlpAge() {
         return AudioTools.ageInDays(AudioTools.version("yt-dlp"), LocalDate.now());
     }
 
@@ -85,7 +84,7 @@ public final class ToolsFlow {
         var text = Component.translatable(key, status.tool() + " " + version);
         if (age >= STALE_DAYS) {
             text.append(" ").append(Component.translatable("phonon.tools.days_old", age).withStyle(ChatFormatting.YELLOW));
-            text.append(" ").append(AddFlow.action("/phonon tools update", Component.translatable("phonon.tools.update_button")));
+            text.append(" ").append(updateButton());
         }
         return text;
     }
@@ -100,7 +99,10 @@ public final class ToolsFlow {
 
     /** {@code /phonon tools help}: what a server owner can do about being blocked. */
     public static void help(CommandSourceStack source) {
-        for (String key : new String[] {"intro", "proxy", "cookies", "token", "update"}) {
+        List<String> keys = new ArrayList<>(List.of("intro", "proxy", "token", "update"));
+        //? if !curseforge
+        keys.add(2, "cookies");
+        for (String key : keys) {
             source.sendSystemMessage(Component.translatable("phonon.tools.help." + key).withStyle(ChatFormatting.GRAY));
         }
     }
@@ -115,59 +117,30 @@ public final class ToolsFlow {
             long age = ytDlpAge();
             if (age >= STALE_DAYS) {
                 server.execute(() -> player.sendSystemMessage(Component.translatable("phonon.tools.stale", age).withStyle(ChatFormatting.YELLOW)
-                    .append(" ").append(AddFlow.action("/phonon tools update", Component.translatable("phonon.tools.update_button")))));
+                    .append(" ").append(updateButton())));
             }
         });
     }
 
-    /** At server start, only for owners who turned this on. */
-    public static void autoUpdate() {
-        if (!PhononServerConfig.getAutoUpdateYtDlp() || AudioTools.installed("yt-dlp").isEmpty()) {
+    /** {@code /phonon tools update} and the speaker screen's button. Reports success on the server thread. */
+    public static void update(CommandSourceStack source, Consumer<Boolean> done) {
+        //? if !curseforge {
+        if (ToolInstaller.canUpdate()) {
+            ToolInstaller.update(source, done);
             return;
         }
-        ServerAudioStorage.getInstance().runAsync(() -> {
-            if (ytDlpAge() >= STALE_DAYS) {
-                try {
-                    Phonon.LOGGER.info("autoUpdateYtDlp: {}", AudioTools.updateYtDlp() ? "updated yt-dlp" : "couldn't update yt-dlp");
-                } catch (Exception e) {
-                    Phonon.LOGGER.warn("autoUpdateYtDlp failed", e);
-                }
-            }
-        });
+        //?}
+        ToolGuide.showUpdate(source);
+        done.accept(false);
     }
 
-    /** Updates yt-dlp, or installs Phonon's own if it's only on the system, then reports success on the server thread. */
-    public static void update(CommandSourceStack source, java.util.function.Consumer<Boolean> done) {
-        MinecraftServer server = source.getServer();
-        if (AudioTools.installed("yt-dlp").isEmpty() && !PhononServerConfig.getAllowToolInstall()) {
-            source.sendFailure(Component.translatable("phonon.tools.update_system"));
-            done.accept(false);
-            return;
+    private static Component updateButton() {
+        String label = "phonon.tools.how_to_update";
+        //? if !curseforge {
+        if (ToolInstaller.canUpdate()) {
+            label = "phonon.tools.update_button";
         }
-        if (!updating.compareAndSet(false, true)) {
-            source.sendFailure(Component.translatable("phonon.tools.busy"));
-            done.accept(false);
-            return;
-        }
-        source.sendSystemMessage(Component.translatable("phonon.tools.updating").withStyle(ChatFormatting.YELLOW));
-        ServerAudioStorage.getInstance().runAsync(() -> {
-            boolean updated;
-            try {
-                updated = AudioTools.updateYtDlp();
-            } catch (Exception e) {
-                Phonon.LOGGER.error("Failed to update yt-dlp", e);
-                updated = false;
-            }
-            updating.set(false);
-            boolean success = updated;
-            server.execute(() -> {
-                if (success) {
-                    source.sendSystemMessage(Component.translatable("phonon.tools.updated").withStyle(ChatFormatting.GREEN));
-                } else {
-                    source.sendFailure(Component.translatable("phonon.tools.update_failed"));
-                }
-                done.accept(success);
-            });
-        });
+        //?}
+        return AddFlow.action("/phonon tools update", Component.translatable(label));
     }
 }

@@ -11,6 +11,9 @@ stonecutter parameters {
     // `//? if fabric {` and `//? if neoforge {`
     constants {
         match(loader, "fabric", "neoforge")
+        // `//? if curseforge {`: CurseForge doesn't allow mods that download programs, so -Pstore=curseforge builds
+        // a jar without the tool installer, which shows how to install the tools instead.
+        put("curseforge", providers.gradleProperty("store").orNull == "curseforge")
     }
 
     // Renames that touch many lines. The source has the newest names; nodes before `until` get the old ones.

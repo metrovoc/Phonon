@@ -684,6 +684,13 @@ public class SpeakerScreen extends GuiPort.PanelScreen {
         String query = results.query();
         addLines(rows, label(failure == AudioFailure.UNKNOWN ? "gui.phonon.search.failed" : failure.translationKey()).getString(), SteelStyle.TEXT);
         switch (failure) {
+            case TOOLS_MISSING -> {
+                if (GuiPort.isOperator()) {
+                    // The failure has already put an offer or the steps in chat
+                    rows.add(new RowList.Row(label("gui.phonon.search.set_up_tools").getString()).button(GuiPort::openChat));
+                }
+                rows.add(new RowList.Row(label("gui.phonon.search.try_again").getString()).button(() -> startSearch(query, false)));
+            }
             case BOT_CHECK -> {
                 if (!results.isLink() && results.source() != SearchSource.SOUNDCLOUD) {
                     rows.add(tryElsewhere(SearchSource.SOUNDCLOUD, query));
@@ -701,7 +708,13 @@ public class SpeakerScreen extends GuiPort.PanelScreen {
             case UNKNOWN, UNSUPPORTED -> {
                 addLines(rows, label("gui.phonon.search.outdated").getString(), SteelStyle.TEXT_DIM);
                 if (GuiPort.isOperator()) {
+                    //? if !curseforge {
                     rows.add(new RowList.Row(label("gui.phonon.search.update_retry").getString()).button(() -> startSearch(query, true)));
+                    //?} else
+                    /*rows.add(new RowList.Row(label("phonon.tools.how_to_update").getString()).button(() -> {
+                        startSearch(query, true);
+                        GuiPort.openChat();
+                    }));*/
                 } else {
                     addLines(rows, label("gui.phonon.search.ask_operator").getString(), SteelStyle.TEXT_DIM);
                 }

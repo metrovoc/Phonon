@@ -6,8 +6,9 @@
 # throwaway server folders, and leaves its results in versions/MC-LOADER/run/checklist.txt. Set MONITOR to the
 # name of a virtual display to use one, JAR to test another jar, and JAVA to the server's Java. MODE=server
 # only boots the jar on a production server of GAME, another release the node covers (default: MC).
+# STORE=curseforge tests that store's jar, built with -Pstore=curseforge.
 set -u
-PORT=${PORT:-25611}; WWW=${WWW:-51990}; MONITOR=${MONITOR:-}; LOADER=${LOADER:-neoforge}; MODE=${MODE:-full}
+PORT=${PORT:-25611}; WWW=${WWW:-51990}; MONITOR=${MONITOR:-}; LOADER=${LOADER:-neoforge}; MODE=${MODE:-full}; STORE=${STORE:-modrinth}
 MC=${MC:-$(sed -nE 's/^stonecutter active "([^-]+)-.*/\1/p' stonecutter.gradle.kts)}; NODE=$MC-$LOADER; P=$(pwd)/versions/$NODE
 # A property of this node from stonecutter.properties.toml: [loader."mc"], then ["mc"], then the top level.
 prop() { python3 -c 'import sys,tomllib; t=tomllib.load(open("stonecutter.properties.toml","rb")); mc,l,k=sys.argv[1:]
@@ -18,7 +19,7 @@ for d in (t.get(l,{}).get(mc,{}), t.get(mc,{}), t):
 JV=$([ "${MC%%.*}" -ge 26 ] && echo 25 || echo 21)
 JAVA=${JAVA:-$(ls -d ~/.gradle/jdks/*-"$JV"-*/jdk*/Contents/Home/bin/java 2>/dev/null | head -1)}
 [ -n "$JAVA" ] || { JAVA=$(/usr/libexec/java_home -v "$JV" 2>/dev/null)/bin/java; [ -x "$JAVA" ] || JAVA=java; }
-JAR=${JAR:-$(ls "$P"/build/libs/phonon-*.jar 2>/dev/null | grep -vE -- '-(sources|javadoc)\.jar$' | head -1)}
+JAR=${JAR:-$P/build/libs/phonon-$LOADER-$MC-$(prop mod.version)$([ "$STORE" = curseforge ] && echo -curseforge).jar}
 C=driver/checklist; RD=$P/run; O=$RD/checklist.txt
 L=$RD/driver/logs/latest.log; L2=$RD/driver2/logs/latest.log; A=$RD/checklist-audio; T=$RD/checklist-tmp
 PATH=$PATH:/usr/sbin
@@ -39,7 +40,7 @@ script() { sed -e "s/PORT/$PORT/g" -e "s/51990/$WWW/g" "$C/$1" > "$T/$1"; echo "
 # cache of its own; those stay in build/ between runs, since filling one means setting up Minecraft again.
 gradle() {
   local cache=$1 limit=$2; shift 2
-  cap "$limit" ./gradlew --no-daemon --console=plain ${cache:+--project-cache-dir "$P/build/gradle-$cache"} "$@" -q
+  cap "$limit" ./gradlew --no-daemon --console=plain ${cache:+--project-cache-dir "$P/build/gradle-$cache"} -Pstore="$STORE" "$@" -q
 }
 client() {
   gradle "" 480 :$NODE:runDriver -Pscript="$(script "$1")" ${MONITOR:+-Pmonitor="$MONITOR"} > "$RD/client-$1.log" 2>&1; local e=$?

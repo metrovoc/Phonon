@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.1-beta.1
+
+For every Minecraft release from 1.21.1 to 26.3, on NeoForge and Fabric. This brings Phonon back to CurseForge, which
+doesn't allow mods to download programs.
+
+### Changes
+
+- The CurseForge file no longer installs or updates yt-dlp, FFmpeg and Deno. When they are missing, it shows the command
+  for your system with a click to copy it, finds the tools once they are installed, and adds the song you asked for, with
+  no restart. It also has no `cookiesFile` setting. The Modrinth and GitHub files keep the one-click install.
+- When the tools are missing, the speaker screen has a button that opens the setup in chat.
+- Where Phonon can't install the tools, it now shows how to instead of only saying so.
+
+### Fixes
+
+- Tools installed with Homebrew or winget are found even when they aren't on the game's `PATH`, so there is no need to
+  restart the launcher.
+- FFmpeg builds that can't write Vorbis, such as Homebrew's plain `ffmpeg`, count as missing. Adding a song used to fail
+  without saying why.
+
 ## 0.4.0
 
 For every Minecraft release from 1.21.1 to 26.3, on NeoForge and Fabric, up from 0.3.1. This release promotes the 0.4

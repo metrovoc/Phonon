@@ -1,0 +1,104 @@
+name: FFmpeg
+
+# Builds the FFmpeg in the jar and runs each build on its own system. The builds are artifacts of the run.
+on:
+  push:
+    branches: [main, 'feat/**', 'fix/**']
+    paths: ['ffmpeg/**', '.github/workflows/ffmpeg.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { target: linux-x64, os: ubuntu-24.04 }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
+          - { target: windows-x64, os: ubuntu-24.04 }
+          - { target: macos-arm64, os: macos-15 }
+          - { target: macos-x64, os: macos-15-intel }
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: startsWith(matrix.target, 'linux')
+        run: docker run --rm -v "$PWD:/src" -w /src alpine:3.22 sh -c 'apk add -q build-base cmake git nasm pkgconf linux-headers bash && ffmpeg/build.sh out/ffmpeg-${{ matrix.target }}'
+      - if: startsWith(matrix.target, 'windows')
+        run: sudo apt-get update -q && sudo apt-get install -qy mingw-w64 nasm pkg-config && ffmpeg/build.sh out/ffmpeg-${{ matrix.target }} windows
+      - if: startsWith(matrix.target, 'macos')
+        run: |
+          for tool in nasm pkgconf; do command -v "${tool/pkgconf/pkg-config}" || brew install -q "$tool"; done
+          ffmpeg/build.sh out/ffmpeg-${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: out/*
+          if-no-files-found: error
+
+  samples:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
+      - run: python3 ffmpeg/check.py samples samples
+      - uses: actions/upload-artifact@v4
+        with: { name: samples, path: samples }
+
+  run:
+    needs: [build, samples]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, os: ubuntu-24.04 }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
+          - { target: windows-x64, os: windows-2022 }
+          - { target: windows-x64, os: windows-2025 }
+          - { target: macos-arm64, os: macos-15 }
+          - { target: macos-arm64, os: macos-26 }
+          - { target: macos-x64, os: macos-15-intel }
+    name: run ${{ matrix.target }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/download-artifact@v4
+        with: { name: 'ffmpeg-${{ matrix.target }}', path: bin }
+      - uses: actions/download-artifact@v4
+        with: { name: samples, path: samples }
+      - run: |
+          binary=bin/ffmpeg-${{ matrix.target }}
+          if [ "$RUNNER_OS" = Windows ]; then mv "$binary" bin/ffmpeg.exe; binary=bin/ffmpeg.exe; fi
+          chmod +x "$binary"
+          python ffmpeg/check.py convert "$binary" samples "out/${{ matrix.target }}-${{ matrix.os }}"
+      - name: Scan with Microsoft Defender
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tool = Get-ChildItem "$env:ProgramFiles\Windows Defender\MpCmdRun.exe", "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+          & $tool -SignatureUpdate | Out-Host
+          & $tool -Scan -ScanType 3 -File "$PWD\bin\ffmpeg.exe" -DisableRemediation | Out-Host
+          if ($LASTEXITCODE) { throw "Defender flagged the build or could not scan it ($LASTEXITCODE)" }
+      - name: Start on old and new distributions
+        if: runner.os == 'Linux'
+        run: |
+          for image in alpine:3.22 debian:11 ubuntu:20.04 rockylinux:8 fedora:latest; do
+            docker run --rm -v "$PWD:/w:ro" "$image" "/w/bin/ffmpeg-${{ matrix.target }}" -v error -y -i /w/samples/made_opus.webm -vn -c:a libvorbis -q:a 5 /tmp/a.ogg
+            echo "$image: converted"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: 'converted-${{ matrix.target }}-${{ matrix.os }}', path: out }
+
+  compare:
+    needs: run
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { name: samples, path: samples }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'converted-*', path: out, merge-multiple: true }
+      - run: python3 ffmpeg/check.py compare samples out/*

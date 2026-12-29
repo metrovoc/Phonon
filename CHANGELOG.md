@@ -12,7 +12,16 @@ For every Minecraft release from 1.21.1 to 26.3, on NeoForge and Fabric, up from
 - `allowToolInstall` covers yt-dlp and Deno only. Phonon unpacks its own FFmpeg into `phonon/tools` either way, replacing
   a copy an earlier version installed there, and removes that version's FFprobe.
 
-The file is larger, about 18 MB, because it holds FFmpeg for five systems.
+The file is larger, about 19 MB, because it holds FFmpeg for five systems.
+
+### Test evidence
+
+- Targets: 23 builds. The full scripted checklist passed on both loaders for 26.3, and the client and dedicated-server
+  boot test passed on the other 21, with 0 failures.
+- FFmpeg: all 234 audio samples that a full FFmpeg converts came out with matching length and loudness on Windows,
+  Linux (x64 and ARM64) and macOS (Intel and Apple silicon).
+- In game, on Fabric for 26.3 with no audio tools on the system: importing `phonon_music`, adding links, playing one,
+  and searching by title with thumbnails.
 
 ## 0.4.0
 

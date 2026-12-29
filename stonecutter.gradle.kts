@@ -1,3 +1,5 @@
+// The active node compiles src/ as it is, conditions unapplied, so the CurseForge build has no active node.
+if (providers.gradleProperty("store").orNull == "curseforge") stonecutter active null else
 stonecutter active "26.3-neoforge"
 
 stonecutter parameters {

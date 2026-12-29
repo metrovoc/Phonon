@@ -1,6 +1,6 @@
 package com.metrovoc.phonon.server;
 
-import com.metrovoc.phonon.server.ToolGuide.Computer;
+import com.metrovoc.phonon.server.ToolSteps.Computer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,9 +12,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ToolGuideTest {
+class ToolStepsTest {
     private static List<String> commands(Computer computer, List<String> missing, String packageManager) {
-        return ToolGuide.steps(computer, missing, packageManager, false).stream().map(ToolGuide.Step::text).toList();
+        return ToolSteps.install(computer, missing, packageManager, false).stream().map(ToolSteps.Step::text).toList();
     }
 
     @Test
@@ -43,11 +43,11 @@ class ToolGuideTest {
     @Test
     void updatesTheWayItWasInstalled() {
         assertEquals("winget upgrade --source winget --skip-dependencies yt-dlp.yt-dlp",
-            ToolGuide.updateCommand(Computer.WINDOWS, "C:\\Users\\a\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_x\\yt-dlp.exe", "", false));
-        assertEquals("& \"C:\\tools\\yt-dlp.exe\" -U", ToolGuide.updateCommand(Computer.WINDOWS, "C:\\tools\\yt-dlp.exe", "", false));
-        assertEquals("brew upgrade yt-dlp", ToolGuide.updateCommand(Computer.MAC, "/usr/local/Cellar/yt-dlp/2026.12.12/bin/yt-dlp", "brew", false));
-        assertEquals("\"/home/a/.local/bin/yt-dlp\" -U", ToolGuide.updateCommand(Computer.LINUX, "/home/a/.local/bin/yt-dlp", "apt", false));
-        assertTrue(ToolGuide.updateCommand(Computer.LINUX, "/usr/bin/yt-dlp", "apt", true).contains("yt-dlp_linux_aarch64 "));
+            ToolSteps.update(Computer.WINDOWS, "C:\\Users\\a\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_x\\yt-dlp.exe", "", false));
+        assertEquals("& \"C:\\tools\\yt-dlp.exe\" -U", ToolSteps.update(Computer.WINDOWS, "C:\\tools\\yt-dlp.exe", "", false));
+        assertEquals("brew upgrade yt-dlp", ToolSteps.update(Computer.MAC, "/usr/local/Cellar/yt-dlp/2026.12.12/bin/yt-dlp", "brew", false));
+        assertEquals("\"/home/a/.local/bin/yt-dlp\" -U", ToolSteps.update(Computer.LINUX, "/home/a/.local/bin/yt-dlp", "apt", false));
+        assertTrue(ToolSteps.update(Computer.LINUX, "/usr/bin/yt-dlp", "apt", true).contains("yt-dlp_linux_aarch64 "));
     }
 
     @Test

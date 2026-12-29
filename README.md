@@ -46,7 +46,7 @@ AAC, Opus, WMA and OGG are accepted, and the originals stay in the folder.
 Adding audio happens on the machine that runs the server, which in singleplayer is your own PC. Direct links to OGG
 files need nothing else. Other links and non-OGG files need yt-dlp, FFmpeg and Deno.
 
-These are free programs by other people, not part of Phonon: yt-dlp downloads the audio, FFmpeg converts it, and Deno
+These are third-party programs: yt-dlp downloads the audio, FFmpeg converts it, and Deno
 helps yt-dlp read YouTube. The first time they are needed, Phonon helps in chat, in a way that depends on the file:
 
 - **From Modrinth or GitHub**: an operator clicks to install them. Pinned builds with verified checksums go into

@@ -36,7 +36,7 @@
   "phonon.tools.offer": "Phonon can install them for this game: %s",
   "phonon.tools.install_button": "Install audio tools (%s)",
   "phonon.tools.how_to_update": "How to update yt-dlp",
-  "phonon.tools.guide.intro": "Links need three free programs that aren't part of Phonon: yt-dlp downloads audio, FFmpeg converts it, and Deno helps yt-dlp read YouTube. Install them once, on the computer running this world:",
+  "phonon.tools.guide.intro": "Adding links depends on these third-party programs: yt-dlp downloads audio, FFmpeg converts it, and Deno helps yt-dlp read YouTube. Install them on the computer running this world:",
   "phonon.tools.guide.windows": "Open PowerShell, paste this and press Enter: %s",
   "phonon.tools.guide.homebrew": "First get Homebrew, which installs programs on a Mac: %s",
   "phonon.tools.guide.mac": "Open Terminal, paste this and press Enter: %s",

@@ -117,4 +117,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { java-version: 25, distribution: temurin }
-      - run: ./gradlew :26.3-fabric:test --tests '*AudioToolManifestTest' --configure-on-demand --console=plain
+      - run: ./gradlew :26.3-neoforge:test --tests '*AudioToolManifestTest' --configure-on-demand --console=plain
